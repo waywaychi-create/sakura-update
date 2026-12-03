@@ -1,6 +1,6 @@
 {
   "ok": true,
-  "ver": 11,
+  "ver": 12,
   "news": {
     "id": "1795923431351",
     "title": "首都",
@@ -76,6 +76,8 @@
       "cover": "https://gh-proxy.com/raw.githubusercontent.com/waywaychi-create/sakura-update/main/music/cover_1795920822600.jpg"
     },
     {
+      "hidden": false,
+      "openFrom": 0,
       "t": "长城",
       "a": "未知",
       "al": "官方提交",
@@ -84,10 +86,8 @@
       "date": "2026-12-03",
       "lrc": "[ti:长城]\n[ar:未知]\n[al:官方提交]\n",
       "src": "https://gh-proxy.com/https://github.com/waywaychi-create/sakura-update/releases/download/v4.3/changcheng.flac",
-      "cover": "./img/img_003.jpeg",
-      "hidden": false,
-      "openFrom": 0
+      "cover": "./img/img_003.jpeg"
     }
   ],
-  "time": 1796293762183
+  "time": 1796293769873
 }
