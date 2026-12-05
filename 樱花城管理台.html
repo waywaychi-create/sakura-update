@@ -1,0 +1,2455 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>樱花城 · 管理台</title>
+<style>
+:root{
+  --pink:#f04e8c;--pink-d:#c93870;--pink-soft:#ffb3cd;--pink-light:#fff2f7;
+  --ink:#3a2b33;--muted:#96868e;--ok:#2fa96b;--bad:#e5484d;
+  --card:rgba(255,255,255,.84);--r:16px;
+  --shadow:0 22px 46px -30px rgba(201,56,112,.55);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  background:linear-gradient(180deg,#fff 0%,#fff6fa 55%,#ffe9f2 100%);background-attachment:fixed;}
+.hidden{display:none!important}
+button,input,textarea{font-family:inherit;color:inherit}
+a{color:var(--pink)}
+
+/* ---------- 玻璃卡片 ---------- */
+.glass{background:var(--card);border:1px solid rgba(255,255,255,.92);border-radius:var(--r);
+  box-shadow:var(--shadow);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);}
+.card{padding:18px;margin-bottom:16px;}
+.card h3{margin:0 0 12px;font-size:13.5px;letter-spacing:2px;color:var(--pink-d);
+  display:flex;align-items:center;gap:8px;font-weight:800}
+.card h3 .side{margin-left:auto;font-weight:600;letter-spacing:.5px}
+
+/* ---------- 通用控件 ---------- */
+.btn{border:none;border-radius:99px;padding:10px 18px;font-size:13px;font-weight:700;letter-spacing:1px;
+  cursor:pointer;background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;
+  box-shadow:0 10px 20px -12px rgba(240,78,140,.9);transition:.18s;text-decoration:none;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.btn:active{transform:none}
+.btn.ghost{background:#fff;color:var(--pink);border:1px solid var(--pink-soft);box-shadow:none}
+.btn.danger{background:linear-gradient(135deg,#ff8f8f,var(--bad));box-shadow:0 10px 20px -12px rgba(229,72,77,.9)}
+.btn.sm{padding:7px 14px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:not-allowed;transform:none;filter:none}
+input[type=text],input[type=password],input[type=number],textarea{
+  border:1px solid #ffd3e2;background:rgba(255,255,255,.95);border-radius:12px;padding:11px 13px;
+  font-size:14px;outline:none;transition:.18s;width:100%}
+input:focus,textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(240,78,140,.14);background:#fff}
+textarea{min-height:76px;resize:vertical;line-height:1.7}
+label.f{display:block;font-size:12px;letter-spacing:1px;color:var(--muted);margin-bottom:6px}
+.hint{font-size:12.5px;line-height:2;color:var(--muted)}
+.hint b{color:var(--pink-d)}
+.hint code,.net code{background:var(--pink-light);border:1px dashed var(--pink-soft);border-radius:6px;padding:1px 6px;color:var(--pink-d);font-size:12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row.end{justify-content:flex-end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.empty{color:var(--muted);font-size:13px;text-align:center;padding:30px 0;letter-spacing:1.5px}
+.errbox{color:var(--bad);font-size:13px;text-align:center;padding:24px 0}
+.errbox button{margin-left:10px}
+
+/* 骨架屏 */
+.skel{height:16px;border-radius:8px;margin:12px 0;
+  background:linear-gradient(90deg,rgba(255,222,235,.55),rgba(255,255,255,.95),rgba(255,222,235,.55));
+  background-size:200% 100%;animation:shim 1.2s linear infinite}
+.skel.big{height:74px;border-radius:14px}
+@keyframes shim{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* ---------- 登录页 ---------- */
+#viewLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.login-card{width:min(408px,100%);padding:38px 32px 30px;text-align:center;position:relative;overflow:hidden}
+.login-card::before{content:"";position:absolute;inset:-40% -20% auto;height:60%;
+  background:radial-gradient(closest-side,rgba(255,150,190,.35),transparent);pointer-events:none}
+.login-logo{font-size:52px;line-height:1;filter:drop-shadow(0 10px 16px rgba(240,78,140,.35))}
+.login-card h1{margin:14px 0 4px;font-size:21px;letter-spacing:5px;color:var(--pink);font-weight:900}
+.login-sub{font-size:11px;letter-spacing:4px;color:var(--muted);margin-bottom:24px}
+.pw-wrap{position:relative}
+.pw-wrap input{padding-right:46px}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:none;background:transparent;
+  width:36px;height:36px;border-radius:10px;cursor:pointer;color:var(--muted);display:flex;align-items:center;justify-content:center}
+.pw-eye:hover{background:var(--pink-light);color:var(--pink)}
+.pw-eye svg{width:19px;height:19px}
+.login-err{min-height:20px;margin:10px 0 2px;font-size:13px;color:var(--bad);letter-spacing:.5px}
+.login-card .btn{width:100%;justify-content:center;padding:13px}
+.login-note{margin-top:16px;font-size:11.5px;line-height:1.9;color:var(--muted)}
+
+/* ---------- 主框架 ---------- */
+#viewApp{display:flex;min-height:100vh}
+.sidebar{width:238px;flex:none;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;
+  padding:20px 14px;background:rgba(255,255,255,.7);border-right:1px solid rgba(255,255,255,.95);
+  backdrop-filter:blur(20px) saturate(1.5);-webkit-backdrop-filter:blur(20px) saturate(1.5);z-index:30}
+.brand{display:flex;flex-direction:column;gap:3px;padding:6px 10px 18px}
+.brand .b1{font-size:16.5px;font-weight:900;letter-spacing:2.5px;color:var(--pink)}
+.brand .b2{font-size:10px;letter-spacing:3.5px;color:var(--muted)}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav-item{display:flex;align-items:center;gap:11px;border:1px solid transparent;background:transparent;
+  padding:12px 14px;border-radius:14px;font-size:13.5px;font-weight:700;letter-spacing:2px;color:#7d6d75;
+  cursor:pointer;transition:.2s;text-align:left}
+.nav-item .ni{width:18px;height:18px;flex:none;opacity:.75}
+.nav-item:hover{background:rgba(255,240,246,.9);color:var(--pink-d)}
+.nav-item.on{background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;
+  box-shadow:0 12px 22px -14px rgba(240,78,140,.95)}
+.nav-item.on .ni{opacity:1}
+.side-foot{margin-top:auto;padding-top:14px;border-top:1px dashed rgba(255,150,190,.5);display:flex;flex-direction:column;gap:10px}
+.health{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);padding:0 6px;letter-spacing:1px}
+.dot{width:9px;height:9px;border-radius:50%;background:#cfc6ca;flex:none;box-shadow:0 0 0 4px rgba(0,0,0,.03)}
+.dot.ok{background:#34c77b;box-shadow:0 0 0 4px rgba(52,199,123,.16);animation:pulse 2s infinite}
+.dot.warn{background:#ffb020;box-shadow:0 0 0 4px rgba(255,176,32,.18)}
+.dot.bad{background:var(--bad);box-shadow:0 0 0 4px rgba(229,72,77,.16)}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(52,199,123,.05)}}
+
+.topbar{display:none;position:sticky;top:0;z-index:30;align-items:center;gap:10px;padding:12px 16px;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid rgba(255,255,255,.95)}
+.topbar .b1{font-size:15px;font-weight:900;letter-spacing:2px;color:var(--pink)}
+
+.content{flex:1;min-width:0;display:flex;flex-direction:column}
+.main{width:100%;max-width:1080px;margin:0 auto;padding:22px 22px 40px}
+
+/* 维护警示条（全站） */
+.banner{margin:16px 22px 0;padding:13px 18px;border-radius:14px;color:#fff;font-size:13.5px;letter-spacing:.5px;
+  background:linear-gradient(135deg,#ff6f9d,var(--bad));box-shadow:0 16px 30px -18px rgba(229,72,77,.9);
+  display:flex;gap:10px;align-items:center;flex-wrap:wrap;animation:drop .3s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-8px)}}
+.banner b{letter-spacing:1.5px}
+
+/* ---------- 仪表盘 ---------- */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:16px}
+.stat{padding:18px 16px;display:flex;flex-direction:column;gap:6px;position:relative;overflow:hidden}
+.stat .ic{font-size:20px}
+.stat b{font-size:30px;font-weight:900;color:var(--pink-d);line-height:1;letter-spacing:1px;
+  font-variant-numeric:tabular-nums;min-height:30px}
+.stat span{font-size:11.5px;color:var(--muted);letter-spacing:2px}
+.stat.svc b{font-size:20px;padding-top:6px}
+
+.maint-card{border:1px solid rgba(255,150,190,.5);background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,241,247,.92))}
+.maint-card.is-on{border-color:rgba(229,72,77,.55);background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,235,238,.94))}
+.maint-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.sw{position:relative;width:60px;height:32px;border-radius:99px;background:#e6dfe2;cursor:pointer;transition:.3s;flex:none}
+.sw.on{background:linear-gradient(135deg,#ff8fb4,var(--pink))}
+.sw i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.3s;box-shadow:0 2px 6px rgba(0,0,0,.22)}
+.sw.on i{left:31px}
+.state{font-size:15px;font-weight:800;letter-spacing:1.5px}
+.state.on{color:var(--bad)}.state.off{color:var(--ok)}
+.maint-since{font-size:12px;color:var(--muted)}
+.maint-note-row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.maint-note-row input{flex:1;min-width:200px}
+
+details.net{padding:0;overflow:hidden}
+details.net summary{list-style:none;cursor:pointer;padding:16px 18px;font-size:13.5px;font-weight:800;
+  letter-spacing:2px;color:var(--pink-d);display:flex;align-items:center;gap:8px}
+details.net summary::-webkit-details-marker{display:none}
+details.net summary::after{content:"▾";margin-left:auto;color:var(--pink);transition:.2s}
+details.net[open] summary::after{transform:rotate(180deg)}
+details.net .net-body{padding:0 18px 18px;font-size:12.5px;line-height:2.1;color:#6f5f67}
+details.net .net-body b{color:var(--pink-d)}
+
+/* ---------- 留言 ---------- */
+.search{position:relative;flex:1;min-width:200px}
+.search input{padding-left:36px}
+.search .mag{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--pink-soft);pointer-events:none;font-size:14px}
+.msg{background:rgba(255,255,255,.92);border:1px solid rgba(255,179,205,.45);border-radius:15px;
+  padding:14px 15px;margin-bottom:12px;box-shadow:0 12px 26px -22px rgba(201,56,112,.7);transition:.18s}
+.msg:hover{border-color:rgba(240,78,140,.5);box-shadow:0 16px 30px -22px rgba(201,56,112,.8)}
+.msg.replied{border-color:rgba(120,210,165,.6)}
+.msg-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.msg-time{font-size:11.5px;color:var(--muted);letter-spacing:.5px}
+.tag{display:inline-block;font-size:11px;padding:2.5px 10px;border-radius:99px;letter-spacing:.5px}
+.tag.ok{background:#ecfaf2;color:var(--ok);border:1px solid #c9edda}
+.tag.dev{background:#fff5e8;color:#c77b16;border:1px solid #ffe2b8;font-family:ui-monospace,Consolas,monospace}
+.tag.plain{background:var(--pink-light);color:var(--muted);border:1px solid #ffe0ec}
+.tag.now{background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;border:none;font-weight:700}
+.msg-text{font-size:14.5px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.bubble{margin-top:10px;background:linear-gradient(135deg,#f2fcf7,#e9f9f0);border:1px solid #cbeedb;
+  border-radius:12px;padding:10px 12px;font-size:13px;color:#2c6b4a;line-height:1.8}
+.bubble .bt{font-size:11.5px;opacity:.85;letter-spacing:.5px;margin-bottom:3px}
+.msg-ops{margin-top:11px;display:flex;gap:8px;flex-wrap:wrap}
+.editor{margin-top:11px;padding-top:11px;border-top:1px dashed rgba(255,150,190,.55)}
+.editor .row{margin-top:9px}
+.editor .hint{font-size:11.5px}
+
+/* ---------- 表格 ---------- */
+.tbl-wrap{overflow-x:auto;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:13px;min-width:520px}
+th,td{text-align:left;padding:11px 10px;border-bottom:1px dashed rgba(255,179,205,.55);word-break:break-all;vertical-align:top}
+th{color:var(--pink-d);font-size:12px;letter-spacing:1.5px;font-weight:800;background:rgba(255,244,249,.7)}
+tr:last-child td{border-bottom:none}
+td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+
+/* ---------- 版本 ---------- */
+.latest-box{border:1.5px solid rgba(240,78,140,.55);border-radius:15px;padding:16px;
+  background:linear-gradient(150deg,rgba(255,255,255,.95),rgba(255,240,247,.95))}
+.latest-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.latest-ver{font-size:26px;font-weight:900;color:var(--pink-d);letter-spacing:1px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kv>div{background:rgba(255,255,255,.85);border:1px solid rgba(255,179,205,.45);border-radius:12px;padding:10px 12px}
+.kv span{display:block;font-size:11px;color:var(--muted);letter-spacing:1.5px;margin-bottom:4px}
+.kv b{font-size:14px;word-break:break-all;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.kv code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:var(--pink-d)}
+.latest-notes{margin:12px 0 0;font-size:13px;line-height:1.9;color:#6f5f67;white-space:pre-wrap}
+.ver-code{font-weight:900;color:var(--pink);font-variant-numeric:tabular-nums}
+.file-pick{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1.5px dashed var(--pink-soft);
+  border-radius:13px;padding:13px 15px;background:rgba(255,246,250,.7);cursor:pointer;transition:.18s}
+.file-pick:hover{border-color:var(--pink);background:#fff}
+.file-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.file-name{font-size:13px;color:var(--pink-d);font-weight:700;word-break:break-all}
+.file-name.none{color:var(--muted);font-weight:400}
+.prog{height:10px;background:#ffe1ec;border-radius:99px;overflow:hidden;margin-top:14px;position:relative}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff8fb4,var(--pink));transition:width .2s;border-radius:99px}
+.prog-row{display:flex;justify-content:space-between;font-size:11.5px;color:var(--pink-d);margin-top:6px;letter-spacing:1px}
+
+/* ---------- 文章管理（REISUEI） ---------- */
+.art-banner{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-radius:14px;margin-bottom:14px;
+  background:linear-gradient(135deg,#fff8fb,#ffeef5);border:1px dashed var(--pink-soft);
+  font-size:12.5px;letter-spacing:.5px;color:#6f5f67;line-height:1.8;animation:drop .3s ease}
+.art-banner[hidden]{display:none}
+.art-banner strong{color:var(--pink-d);letter-spacing:1px}
+.art-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.art-side{background:var(--card);border:1px solid rgba(255,255,255,.92);border-radius:var(--r);box-shadow:var(--shadow);
+  overflow:hidden;display:flex;flex-direction:column}
+.art-side-head{padding:14px 16px;border-bottom:1px dashed rgba(255,179,205,.55);display:flex;gap:8px;align-items:center}
+.art-side-head .cnt{margin-left:auto;font-size:12px;letter-spacing:1px;color:var(--muted);white-space:nowrap}
+.art-list{list-style:none;margin:0;padding:0;overflow-y:auto;flex:1;max-height:600px}
+.art-list li{border-bottom:1px dashed rgba(255,179,205,.45)}
+.art-list li:last-child{border-bottom:none}
+.art-list button{width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:13px 16px;display:block;transition:.15s}
+.art-list button:hover{background:rgba(255,240,246,.85)}
+.art-list li.is-active button{background:var(--pink-light);box-shadow:inset 3px 0 0 var(--pink)}
+.art-list .ti{font-size:14px;line-height:1.4;display:block;font-weight:700;color:var(--ink);word-break:break-word}
+.art-list .me{font-size:11px;color:var(--muted);margin-top:5px;display:flex;gap:8px;align-items:center;letter-spacing:1px}
+.art-list .st{padding:1px 8px;border:1px solid var(--pink-soft);border-radius:99px;font-size:10.5px}
+.art-list .st.pub{color:var(--pink-d);background:var(--pink-light)}
+.art-side-foot{padding:12px 16px;border-top:1px dashed rgba(255,179,205,.55)}
+.art-editor{min-width:0}
+.ed-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.ed-body[hidden]{display:none}
+.field{margin-bottom:16px}
+.field>label{display:block;font-size:11.5px;font-weight:800;letter-spacing:2px;color:var(--pink-d);margin-bottom:7px}
+.field .hint{margin-top:6px}
+.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.toolbar button{font-size:12px;letter-spacing:1px;padding:6px 12px;border:1px solid var(--pink-soft);background:#fff;
+  color:var(--pink-d);border-radius:99px;cursor:pointer;transition:.15s;font-weight:700}
+.toolbar button:hover{background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;border-color:transparent}
+#content{min-height:340px;font-size:13.5px;line-height:1.8}
+.art-panel{background:rgba(255,255,255,.92);border:1px solid rgba(255,179,205,.5);border-radius:14px;overflow:hidden}
+.art-panel-head{padding:10px 15px;border-bottom:1px dashed rgba(255,179,205,.55);font-size:11.5px;font-weight:800;
+  letter-spacing:2px;color:var(--pink-d);display:flex;justify-content:space-between;align-items:center}
+.art-panel-body{padding:18px;max-height:70vh;overflow-y:auto}
+.pv-title{font-size:1.7rem;line-height:1.2;margin-bottom:.5rem;font-weight:900;color:var(--ink);word-break:break-word}
+.pv-meta{font-size:11.5px;letter-spacing:2px;color:var(--muted);margin-bottom:1rem}
+.pv-sum{color:var(--muted);font-size:.9rem;margin-bottom:1.2rem;line-height:1.8}
+.pv-body{font-size:.93rem;line-height:1.9}
+.pv-body h2{font-size:1.3rem;margin:1.6em 0 .6em;color:var(--pink-d)}
+.pv-body h3{font-size:1.1rem;margin:1.4em 0 .5em;color:var(--pink-d)}
+.pv-body h4{font-weight:800;margin:1.3em 0 .4em}
+.pv-body p{margin:0 0 1em;color:#6f5f67}
+.pv-body ul,.pv-body ol{margin:0 0 1.1em;padding-left:1.3em;color:#6f5f67}
+.pv-body li{margin-bottom:.35em}
+.pv-body blockquote{border-left:3px solid var(--pink-soft);padding-left:14px;margin:1.2em 0;color:var(--muted)}
+.pv-body hr{border:0;height:1px;background:rgba(255,179,205,.7);margin:1.8em 0}
+.pv-body img{width:100%;margin:1em 0;border-radius:8px}
+.pv-body pre{background:var(--pink-light);border:1px dashed var(--pink-soft);padding:10px 12px;overflow-x:auto;font-size:.8rem;border-radius:8px}
+.pv-body code{font-family:ui-monospace,Consolas,monospace;font-size:.85em;background:var(--pink-light);
+  border:1px dashed var(--pink-soft);padding:1px 5px;border-radius:5px;color:var(--pink-d);word-break:break-all}
+.pv-body pre code{background:none;border:0;padding:0;color:inherit}
+.pv-cover{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin-bottom:1rem}
+.empty-side{padding:30px 16px;color:var(--muted);font-size:12.5px;text-align:center;letter-spacing:1.5px;line-height:2}
+#v-arts input,#v-arts textarea{border:1px solid #ffd3e2;background:rgba(255,255,255,.95);border-radius:12px;
+  padding:11px 13px;font-size:14px;outline:none;transition:.18s;width:100%}
+#v-arts input:focus,#v-arts textarea:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(240,78,140,.14);background:#fff}
+#v-arts select{border:1px solid #ffd3e2;background:#fff;border-radius:12px;padding:11px 13px;font-size:14px;
+  outline:none;width:100%;transition:.18s;-webkit-appearance:none;appearance:none}
+#v-arts select:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(240,78,140,.14)}
+@media(max-width:1100px){.ed-body{grid-template-columns:1fr}}
+@media(max-width:768px){
+  .art-layout{grid-template-columns:1fr}
+  .art-list{max-height:240px}
+  .art-panel-body{max-height:55vh}
+}
+
+/* ---------- 价格调控（东城集市） ---------- */
+.pr-sec{font-size:12px;font-weight:800;letter-spacing:2px;color:var(--pink-d);margin:18px 0 6px;padding-bottom:6px;
+  border-bottom:1px dashed rgba(255,179,205,.6)}
+.pr-sec:first-child{margin-top:0}
+.pr-row{display:grid;grid-template-columns:minmax(0,1fr) 240px 34px;gap:10px;align-items:center;padding:7px 0;
+  border-bottom:1px dashed rgba(255,179,205,.35)}
+.pr-row:last-child{border-bottom:none}
+.pr-name{font-size:13.5px;font-weight:700;line-height:1.5;min-width:0}
+.pr-name small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;letter-spacing:.5px;margin-top:2px;
+  word-break:break-all}
+.pr-in{border:1px solid #ffd3e2;background:rgba(255,255,255,.95);border-radius:12px;padding:9px 12px;font-size:14px;
+  outline:none;transition:.18s;width:100%}
+.pr-in:focus{border-color:var(--pink);box-shadow:0 0 0 4px rgba(240,78,140,.14);background:#fff}
+.pr-in:not(:placeholder-shown){border-color:var(--pink-soft);background:var(--pink-light);font-weight:800;color:var(--pink-d)}
+.pr-clr{width:34px;height:34px;border-radius:50%;border:1px solid var(--pink-soft);background:#fff;color:var(--pink-d);
+  font-size:16px;line-height:1;cursor:pointer;transition:.15s}
+.pr-clr:hover{background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;border-color:transparent}
+.pr-clr:disabled{opacity:.32;cursor:default;background:#fff;color:var(--muted)}
+.pr-badge{font-size:12px;color:var(--muted);letter-spacing:1px}
+.pr-badge b{color:var(--pink-d)}
+@media(max-width:768px){
+  .pr-row{grid-template-columns:minmax(0,1fr) 130px 30px;gap:7px}
+  .pr-clr{width:30px;height:30px}
+}
+
+/* ---------- Toast / 弹窗 ---------- */
+#toasts{position:fixed;top:18px;right:18px;z-index:200;display:flex;flex-direction:column;gap:10px;max-width:340px}
+.toast{display:flex;gap:9px;align-items:center;padding:12px 16px;border-radius:13px;font-size:13.5px;
+  color:#fff;background:linear-gradient(135deg,#40c98a,var(--ok));box-shadow:0 16px 32px -18px rgba(0,0,0,.45);
+  animation:tin .25s ease;letter-spacing:.5px;word-break:break-word}
+.toast.err{background:linear-gradient(135deg,#ff7a7e,var(--bad))}
+.toast.info{background:linear-gradient(135deg,#ff8fb4,var(--pink))}
+.toast.out{opacity:0;transform:translateX(20px);transition:.3s}
+@keyframes tin{from{opacity:0;transform:translateX(30px)}}
+
+.overlay{position:fixed;inset:0;z-index:150;background:rgba(58,43,51,.42);backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:22px;animation:fin .2s ease}
+@keyframes fin{from{opacity:0}}
+.modal{width:min(420px,100%);padding:24px 24px 20px;animation:min .22s ease}
+@keyframes min{from{opacity:0;transform:scale(.94) translateY(10px)}}
+.modal h4{margin:0 0 10px;font-size:16px;letter-spacing:1.5px;color:var(--pink-d)}
+.modal p{margin:0 0 18px;font-size:13.5px;line-height:1.95;color:#6f5f67}
+.modal p b{color:var(--pink-d)}
+.modal p code{background:var(--pink-light);border-radius:6px;padding:1px 6px;font-size:12.5px;color:var(--pink-d);word-break:break-all}
+
+.foot{padding:6px 22px 26px;text-align:center;font-size:11px;letter-spacing:2px;color:#b9aab1}
+
+/* ---------- 移动端 ≤768px ---------- */
+@media(max-width:768px){
+  #viewApp{flex-direction:column}
+  .sidebar{position:fixed;left:0;right:0;bottom:0;top:auto;width:100%;height:auto;flex-direction:row;
+    padding:7px 7px calc(7px + env(safe-area-inset-bottom));border-right:none;
+    border-top:1px solid rgba(255,255,255,.95);box-shadow:0 -10px 30px -20px rgba(201,56,112,.6)}
+  .sidebar .brand,.sidebar .side-foot{display:none}
+  .nav{flex-direction:row;width:100%;gap:4px}
+  .nav-item{flex:1;flex-direction:column;gap:4px;padding:8px 2px;border-radius:13px;
+    font-size:10.5px;letter-spacing:.5px;justify-content:center;align-items:center}
+  .nav-item .ni{width:19px;height:19px}
+  .topbar{display:flex}
+  .banner{margin:12px 14px 0;font-size:12.5px;padding:11px 14px}
+  .main{padding:14px 14px 100px}
+  .foot{padding-bottom:110px}
+  .stats{grid-template-columns:repeat(2,1fr);gap:10px}
+  .stat b{font-size:25px}
+  #toasts{top:auto;bottom:86px;right:12px;left:12px;max-width:none}
+}
+/* ===== 歌曲管理（曲库后台） ===== */
+.sg-row{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid rgba(255,190,210,.4)}
+.sg-row:last-child{border-bottom:none}
+.sg-no{width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.sg-info{min-width:0;font-size:14px;font-weight:800;line-height:1.5}
+.sg-info small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sg-acts{display:flex;gap:7px;flex:none}
+.sg-acts button{border:1px solid var(--pink-soft);background:#fff;color:var(--pink-d);border-radius:10px;padding:6px 12px;font-size:12.5px;font-weight:700;cursor:pointer}
+.sg-acts button:hover{background:linear-gradient(135deg,#ff8fb4,var(--pink));color:#fff;border-color:transparent}
+.sg-acts button.danger{color:#e5484d;border-color:#ffd3d3}
+.sg-acts button.danger:hover{background:#e5484d;color:#fff}
+.sg-form{grid-column:1/-1;background:rgba(255,255,255,.75);border:1px solid #ffd3e2;border-radius:14px;padding:14px;margin-top:6px}
+.sg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sg-grid label{display:block;font-size:11.5px;font-weight:800;color:var(--pink-d);letter-spacing:1px;margin-bottom:4px}
+.sg-grid input,.sg-grid textarea{width:100%;border:1px solid #ffd3e2;background:#fff;border-radius:10px;padding:8px 11px;font-size:13.5px;font-family:inherit}
+.sg-grid input:focus,.sg-grid textarea:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(240,78,140,.14)}
+.sg-full{grid-column:1/-1}
+.sg-lrc{min-height:130px;resize:vertical;font-size:12.5px;line-height:1.6}
+.sg-cover-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sg-cover-row img{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #ffd3e2;background:#fff}
+.sg-cover-row .none{width:64px;height:64px;border-radius:10px;border:1px dashed #ffc2d5;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:20px}
+.sg-btns{display:flex;gap:9px;margin-top:12px;flex-wrap:wrap}
+.sg-news{display:flex;flex-direction:column;gap:10px}
+.sg-news .n-state{font-size:13px;font-weight:700}
+.sg-news .n-state b{color:var(--pink-d)}
+.sg-pick{display:flex;flex-wrap:wrap;gap:8px}
+.sg-pick label{display:flex;align-items:center;gap:6px;border:1px solid #ffd3e2;background:#fff;border-radius:999px;padding:6px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
+.sg-pick label:has(input:checked){background:var(--pink-light);border-color:var(--pink);color:var(--pink-d)}
+.sg-pick input{accent-color:var(--pink)}
+@media (max-width:900px){.sg-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<!-- ================= 登录页 ================= -->
+<div id="viewLogin">
+  <div class="glass login-card">
+    <div class="login-logo">🌸</div>
+    <h1>樱花城 · 管理台</h1>
+    <div class="login-sub">REISUEI · ADMIN CONSOLE</div>
+    <div class="pw-wrap">
+      <input type="password" id="pw" placeholder="请输入管理密码" autocomplete="current-password"
+             onkeydown="if(event.key==='Enter')doLogin()">
+      <button type="button" class="pw-eye" id="pwEye" aria-label="显示密码"></button>
+    </div>
+    <div class="pw-wrap">
+      <input type="text" id="srv" placeholder="服务地址（留空=同域，例 https://xxx.vicp.fun:9000）"
+             autocomplete="off" style="padding-right:14px"
+             onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-err" id="loginErr"></div>
+    <button class="btn" id="loginBtn" onclick="doLogin()">进 入 后 台</button>
+    <p class="login-note">会话有效期 12 小时 · 10 分钟内最多 5 次错误尝试<br>页面为 https 时服务地址也必须是 https，否则浏览器会拦截</p>
+  </div>
+</div>
+
+<!-- ================= 主界面 ================= -->
+<div id="viewApp" class="hidden">
+
+  <header class="topbar">
+    <div class="b1">🌸 樱花城 · 管理台</div>
+    <button class="btn ghost sm" style="margin-left:auto" onclick="logout()">退出</button>
+  </header>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="b1">🌸 樱花城 · 管理台</div>
+      <div class="b2">REISUEI · ADMIN</div>
+    </div>
+    <nav class="nav" id="nav">
+      <button class="nav-item on" data-view="dash">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>仪表盘</button>
+      <button class="nav-item" data-view="msgs">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9.4L5 21v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 5v2h10V9H7zm0 4v2h7v-2H7z"/></svg>留言管理</button>
+      <button class="nav-item" data-view="devs">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v12h8V5H8zm1 14h6v1H9v-1z"/></svg>设备账户</button>
+      <button class="nav-item" data-view="vers">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l5 5h-3v6h-4V8H7l5-5zM5 17.5h14V21H5v-3.5z"/></svg>版本发布</button>
+      <button class="nav-item" data-view="arts">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2h9l5 5v15H6V2zm8 1.5V8h4.5L14 3.5zM8 11.5h8V13H8v-1.5zm0 4h8V17H8v-1.5z"/></svg>文章管理</button>
+      <button class="nav-item" data-view="prices">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M21.4 11.6l-9-9A2 2 0 0 0 11 2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 .6 1.4l9 9a2 2 0 0 0 2.8 0l7-7a2 2 0 0 0 0-2.8zM6.5 8A1.5 1.5 0 1 1 8 6.5 1.5 1.5 0 0 1 6.5 8z"/></svg>价格调控</button>
+      <button class="nav-item" data-view="songs">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M9 3v10.55A4 4 0 1 0 11 17V7h6V3H9zm2 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4zM13 5v2h4V5h-4z"/></svg>歌曲管理</button>
+      <button class="nav-item" data-view="announcements">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M3 4h18a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9.4L5 20v-4H3a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 5v2h10V9H6zm0 4v2h7v-2H6z"/></svg>公告管理</button>
+      <button class="nav-item" data-view="playlists">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm-1 7V3.5L18.5 9H13zM6 20V4h5v6h6v10H6zm2-2h8v2H8v-2z"/></svg>歌单管理</button>
+    </nav>
+    <div class="side-foot">
+      <div class="health"><span class="dot" id="navDot"></span><span id="navHealth">检测中…</span></div>
+      <button class="btn ghost sm" onclick="logout()">退出登录</button>
+    </div>
+  </aside>
+
+  <div class="content">
+    <div class="banner hidden" id="maintBanner">
+      <span>⚠</span><b>维护模式开启中</b>
+      <span>对外连接已切断，客户端全部返回 503，用户看到维护提示页。</span>
+      <span id="bannerSince"></span>
+    </div>
+
+    <main class="main">
+
+      <!-- ======== 仪表盘 ======== -->
+      <section id="v-dash">
+        <div class="stats">
+          <div class="glass stat"><div class="ic">💬</div><b id="stMsgs">···</b><span>留言总数</span></div>
+          <div class="glass stat"><div class="ic">📱</div><b id="stDevs">···</b><span>设备账户</span></div>
+          <div class="glass stat"><div class="ic">📦</div><b id="stVers">···</b><span>已发布版本</span></div>
+          <div class="glass stat"><div class="ic">📝</div><b id="stArts">···</b><span>本地文章</span></div>
+          <div class="glass stat svc"><div class="ic"><span class="dot" id="stDot"></span></div><b id="stSvc">检测中</b><span>服务状态 · /api/ping</span></div>
+        </div>
+
+        <div class="glass card maint-card" id="maintCard">
+          <h3>🛡 安全开关 · 维护模式<span class="side" id="maintBadge"></span></h3>
+          <div class="maint-row">
+            <div class="sw" id="maintSw"><i></i></div>
+            <span class="state off" id="maintState">检测中…</span>
+            <span class="maint-since" id="maintSince"></span>
+          </div>
+          <div class="maint-note-row">
+            <input type="text" id="maintNote" placeholder="维护提示（可选）· 例如：系统升级中，预计稍后恢复">
+            <button class="btn ghost" onclick="saveMaintNote()">保存提示</button>
+          </div>
+          <p class="hint" style="margin-bottom:0"><b>开启后：</b>留言 / 更新检查 / 下载 / 网页版<b>立即全部中断</b>（503），
+            用户会看到维护提示页；<b>管理后台不受影响</b>，可随时登录关闭恢复，数据不会丢失。</p>
+        </div>
+
+        <details class="glass net">
+          <summary>🌐 公网接入指引 · 让不同网络的朋友连接</summary>
+          <div class="net-body">
+            服务默认监听 <code>0.0.0.0:9000</code>（可用 <code>PORT=9000 node server.js</code> 调整），局域网设备可直接访问。
+            要让不同网络的用户连接，有三种方式：<br>
+            <b>① 花生壳（推荐 · 固定域名）</b>：添加 HTTPS 映射 外网 443 → 本机 <code>127.0.0.1:9000</code>，
+            用户在应用「服务器设置」填入固定域名即可长期使用。<br>
+            <b>② cloudflared 临时隧道</b>：<code>cloudflared.exe tunnel --url http://localhost:9000 --no-autoupdate</code>，
+            即得 <code>https://xxx.trycloudflare.com</code>（地址每次重启会变，适合临时演示）。<br>
+            <b>③ 路由器端口映射</b>：外网端口映射到本机 9000（需公网 IP 与路由管理权限），注意运营商可能回收端口。
+          </div>
+        </details>
+      </section>
+
+      <!-- ======== 留言管理 ======== -->
+      <section id="v-msgs" class="hidden">
+        <div class="glass card">
+          <h3>💬 留言管理
+            <span class="side"><button class="btn ghost sm" onclick="loadMsgs()">刷新</button></span></h3>
+          <div class="row">
+            <div class="search"><span class="mag">⌕</span>
+              <input type="text" id="msgSearch" placeholder="搜索留言内容 / 设备码（前端即时过滤）"></div>
+            <span class="hint" id="msgStat">加载中…</span>
+          </div>
+        </div>
+        <div id="msgList"><div class="skel big"></div><div class="skel big"></div><div class="skel big"></div></div>
+      </section>
+
+      <!-- ======== 设备账户 ======== -->
+      <section id="v-devs" class="hidden">
+        <div class="glass card">
+          <h3>📱 隐藏设备账户
+            <span class="side"><button class="btn ghost sm" onclick="loadDevs()">刷新</button></span></h3>
+          <div class="row" style="margin-bottom:6px">
+            <span class="latest-ver" id="devTotal">···</span>
+            <span class="hint">个设备账户 · 按最后活跃倒序 · 账户码仅管理端可见，客户端界面完全不显示</span>
+          </div>
+          <p class="hint" style="margin:0">设备码随留言/心跳自动上报，用于识别设备来源与统计活跃度。</p>
+        </div>
+        <div class="glass card" style="padding:6px 14px 8px">
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>设备码</th><th>留言数</th><th>首次活跃</th><th>最后活跃</th></tr></thead>
+              <tbody id="devBody"><tr><td colspan="4"><div class="skel"></div><div class="skel"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 版本发布 ======== -->
+      <section id="v-vers" class="hidden">
+        <div class="glass card">
+          <h3>⬆ 发布新版本
+            <span class="side"><button class="btn ghost sm" onclick="loadVers()">刷新</button></span></h3>
+          <div class="grid2">
+            <div><div class="f">版本号 versionName（数字.数字）</div>
+              <input type="text" id="upVer" placeholder="例如 2.8"></div>
+            <div><div class="f">versionCode（必须大于当前最大值）</div>
+              <input type="number" id="upCode" placeholder="例如 27"></div>
+          </div>
+          <div style="margin-top:12px"><div class="f">更新说明（展示给所有用户）</div>
+            <textarea id="upNotes" placeholder="本次更新内容…"></textarea></div>
+          <div style="margin-top:12px"><div class="f">下载链接（夸克网盘分享链接，免密码）</div>
+            <input type="text" id="upUrl" placeholder="https://pan.quark.cn/s/xxxx"></div>
+          <div class="row" style="margin-top:14px">
+            <button class="btn" id="upBtn" onclick="uploadApk()">发布</button>
+            <span class="hint" id="upMsg"></span>
+          </div>
+          <p class="hint" style="margin-bottom:0">三步发布：① 把 APK 传到夸克网盘并生成<b>免密码</b>分享链接 →
+            ② 粘贴链接、填版本号与说明 → ③ 点「发布」。
+            发布后立即生效：所有应用端下次检查更新即可看到并一键升级。链接失效时用户将无法下载，请分享前确认链接可公开访问。</p>
+        </div>
+
+        <div class="glass card">
+          <h3>📦 当前最新版</h3>
+          <div id="verLatestBox"><div class="skel big"></div><div class="skel"></div></div>
+        </div>
+
+        <div class="glass card" style="padding:6px 14px 10px">
+          <h3 style="padding-top:12px">🗂 历史版本</h3>
+          <div class="tbl-wrap">
+            <table>
+              <thead><tr><th>版本</th><th>versionCode</th><th>日期</th><th>大小</th><th>说明</th><th>操作</th></tr></thead>
+              <tbody id="verBody"><tr><td colspan="6"><div class="skel"></div><div class="skel"></div></td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======== 文章管理（REISUEI） ======== -->
+      <section id="v-arts" class="hidden">
+        <div class="glass card">
+          <h3>📝 文章管理
+            <span class="side" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn ghost sm" id="btnImport">导入数据</button>
+              <button class="btn ghost sm" id="btnReload">重新载入网站数据</button>
+              <button class="btn" id="btnExport">导出 articles.js</button>
+            </span></h3>
+          <input type="file" id="fileImport" accept=".js,.json" hidden>
+          <p class="hint" style="margin:0">编辑自动保存在本浏览器；点「导出 articles.js」下载后覆盖到网站目录并上传热铁盒即可发布。
+            「重新载入网站数据」会自动从 reisuei.rth1.xyz 拉取最新 articles.js 同步（无需与后台同域）。</p>
+        </div>
+
+        <div class="art-banner" id="artBanner" hidden></div>
+
+        <div class="art-layout">
+          <aside class="art-side">
+            <div class="art-side-head">
+              <button class="btn sm" id="btnNew">＋ 新建文章</button>
+              <span class="cnt" id="count"></span>
+            </div>
+            <ul class="art-list" id="list"></ul>
+            <div class="art-side-foot">
+              <span class="hint" style="margin:0">草稿保存在本浏览器；发布 = 导出 articles.js 后上传。</span>
+            </div>
+          </aside>
+
+          <section class="art-editor">
+            <div class="ed-body" id="edBody">
+              <div>
+                <div class="field">
+                  <label for="title">标题</label>
+                  <input type="text" id="title" placeholder="文章标题" autocomplete="off">
+                </div>
+                <div class="grid2">
+                  <div class="field">
+                    <label for="category">分类</label>
+                    <input type="text" id="category" placeholder="厂牌动态 / 创作笔记" autocomplete="off">
+                  </div>
+                  <div class="field">
+                    <label for="date">日期</label>
+                    <input type="date" id="date">
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="summary">摘要</label>
+                  <textarea id="summary" rows="2" placeholder="一两句话的导语，会显示在文章列表中"></textarea>
+                </div>
+                <div class="field">
+                  <label for="cover">封面图</label>
+                  <div style="display:flex;gap:8px">
+                    <input type="text" id="cover" placeholder="assets/xxx.jpg 或直接选择图片" autocomplete="off">
+                    <button class="btn ghost" id="btnCoverFile" style="flex:none">选择图片</button>
+                  </div>
+                  <p class="hint">选择图片会转成内嵌数据，保证图片始终随文章一起发布。</p>
+                  <input type="file" id="fileCover" accept="image/*" hidden>
+                </div>
+
+                <div class="field">
+                  <label for="content">正文（Markdown）</label>
+                  <div class="toolbar">
+                    <button type="button" data-md="h">标题</button>
+                    <button type="button" data-md="b">加粗</button>
+                    <button type="button" data-md="i">斜体</button>
+                    <button type="button" data-md="q">引用</button>
+                    <button type="button" data-md="ul">列表</button>
+                    <button type="button" data-md="hr">分隔线</button>
+                    <button type="button" data-md="img">插图</button>
+                  </div>
+                  <textarea id="content" placeholder="## 小标题&#10;&#10;正文段落……"></textarea>
+                  <p class="hint">语法：<b>#</b> 标题 · <b>**粗体**</b> · <b>*斜体*</b> · <b>&gt;</b> 引用 · <b>-</b> 列表 · <b>---</b> 分隔线 · <b>![说明](地址)</b> 图片</p>
+                  <input type="file" id="fileInline" accept="image/*" hidden>
+                </div>
+              </div>
+
+              <div class="meta-card">
+                <div class="field">
+                  <label for="id">文章 ID（网址用）</label>
+                  <input type="text" id="id" placeholder="my-first-post" autocomplete="off">
+                  <p class="hint">文章链接形如 <b>article.html?id=</b>这里填的值。留空会自动生成。</p>
+                </div>
+                <div class="field">
+                  <label for="status">状态</label>
+                  <select id="status">
+                    <option value="published">已发布（公开显示）</option>
+                    <option value="draft">草稿（不显示在列表）</option>
+                  </select>
+                </div>
+
+                <div class="art-panel">
+                  <div class="art-panel-head"><span>实时预览</span><span id="pvDate"></span></div>
+                  <div class="art-panel-body" id="preview"></div>
+                </div>
+
+                <div style="display:flex;gap:8px;margin-top:16px;flex-wrap:wrap">
+                  <button class="btn" id="btnSave" style="flex:1">保存</button>
+                  <button class="btn danger" id="btnDelete">删除</button>
+                </div>
+                <p class="hint" id="statusLine"></p>
+              </div>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <!-- ======== 价格调控（东城集市） ======== -->
+      <section id="v-prices" class="hidden">
+        <div class="glass card">
+          <h3>💰 价格调控
+            <span class="side" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <span class="pr-badge">改价版本 <b id="prVer">—</b></span>
+              <button class="btn sm" id="prSave">保存并发布</button>
+            </span></h3>
+          <p class="hint" style="margin:0">在这里改数字 → 点「保存并发布」→ <b>应用端自动同步新价</b>（打开应用立即生效，使用中每 5 分钟自动刷新），
+            无需再发新版本。输入框<b>留空 = 使用应用内默认价</b>；左侧为商品/地块，小字为匹配键与默认价。
+            当前生效改价：<b id="prCount">0</b> 条。</p>
+          <div class="row" style="margin-top:12px">
+            <div class="search"><span class="mag">🔍</span>
+              <input type="text" id="prSearch" placeholder="搜索商品 / 街道 / 编号（如 可可豆、DCD01）" autocomplete="off">
+            </div>
+          </div>
+        </div>
+        <div class="glass card">
+          <div id="prList"><div class="skel big"></div><div class="skel"></div><div class="skel"></div></div>
+        </div>
+      </section>
+
+      <!-- ======== 歌曲管理（曲库后台 · 免改安装包免发版） ======== -->
+      <section id="v-songs" class="hidden">
+        <div class="glass card">
+          <h3>🎵 歌曲管理
+            <span class="side" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <span class="pr-badge">曲库共 <b id="sgCount">—</b> 首 · 清单 v<b id="sgVer">—</b></span>
+              <button class="btn ghost sm" id="sgReload">刷新</button>
+              <button class="btn sm" id="sgAdd">＋ 新增歌曲</button>
+            </span></h3>
+          <p class="hint" style="margin:0">在这里改歌词 / 作词 / 作曲 / 专辑 / 封面 → 点「保存」→ <b>应用端 60 秒内自动生效</b>，无需发版。
+            <b>音频文件</b>（mp4）不走这里：先在电脑上跑一次 <code>tools\add_song.ps1</code> 传音频拿到链接，再回这里补元数据；
+            或新增时直接粘贴已上传的音频链接。<b>封面</b>可直接选图上传（自动存 GitHub 并回填链接）。</p>
+        </div>
+
+        <div class="glass card">
+          <div class="row" style="margin-bottom:6px">
+            <div class="search" style="flex:1"><span class="mag">🔍</span>
+              <input type="text" id="sgSearch" placeholder="搜索歌名 / 歌手 / 专辑" autocomplete="off">
+            </div>
+          </div>
+          <div id="sgList"><div class="skel big"></div><div class="skel"></div><div class="skel"></div></div>
+        </div>
+
+        <div class="glass card">
+          <h3>📣 上新弹窗 <span class="side" id="sgNewsBadge"></span></h3>
+          <div class="sg-news">
+            <div class="n-state" id="sgNewsState">检测中…</div>
+            <div class="sg-grid">
+              <div class="sg-full">
+                <label>弹窗文案</label>
+                <input type="text" id="sgNewsText" placeholder="例如：本周曲库上新 2 首好歌，快来抢先听！" maxlength="80">
+              </div>
+            </div>
+            <div>
+              <label style="display:block;font-size:11.5px;font-weight:800;color:var(--pink-d);letter-spacing:1px;margin-bottom:6px">勾选本次要展示的歌曲</label>
+              <div class="sg-pick" id="sgNewsPick"></div>
+            </div>
+            <div class="sg-btns" style="margin-top:0">
+              <button class="btn sm" id="sgNewsGo">发布上新弹窗</button>
+              <button class="btn ghost sm" id="sgNewsClear">清除弹窗</button>
+            </div>
+            <p class="hint" style="margin:0">发布后，用户<b>下次进入应用首页</b>会弹「曲库上新啦！」，每条弹窗<b>每个用户只弹一次</b>；清除后不再弹（已看过的也不会再弹）。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="v-announcements" class="hidden">
+        <div class="glass card">
+          <h3>📢 公告管理
+            <span class="side" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <span class="pr-badge">共 <b id="anCount">—</b> 条公告</span>
+              <button class="btn ghost sm" id="anReload">刷新</button>
+              <button class="btn sm" id="anAdd">＋ 新增公告</button>
+            </span></h3>
+          <p class="hint" style="margin:0">首页开屏弹窗展示的公告内容。支持定时显示/隐藏、置顶优先级。</p>
+        </div>
+        <div class="glass card">
+          <div class="row" style="margin-bottom:6px">
+            <div class="search" style="flex:1"><span class="mag">🔍</span>
+              <input type="text" id="anSearch" placeholder="搜索公告标题 / 内容" autocomplete="off">
+            </div>
+          </div>
+          <div id="anList"><div class="skel big"></div><div class="skel"></div><div class="skel"></div></div>
+        </div>
+      </section>
+
+      <section id="v-playlists" class="hidden">
+        <div class="glass card">
+          <h3>🎧 歌单 / 特辑管理
+            <span class="side" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <span class="pr-badge">共 <b id="plCount">—</b> 个歌单</span>
+              <button class="btn ghost sm" id="plReload">刷新</button>
+              <button class="btn sm" id="plAdd">＋ 新增歌单</button>
+            </span></h3>
+          <p class="hint" style="margin:0">开屏弹窗展示的歌单入口。支持自定义类型（歌单/特辑/排行榜）、手动排序、从曲库勾选歌曲加入。</p>
+        </div>
+        <div class="glass card">
+          <div class="row" style="margin-bottom:6px">
+            <div class="search" style="flex:1"><span class="mag">🔍</span>
+              <input type="text" id="plSearch" placeholder="搜索歌单名称 / 类型" autocomplete="off">
+            </div>
+          </div>
+          <div id="plList"><div class="skel big"></div><div class="skel"></div><div class="skel"></div></div>
+        </div>
+      </section>
+
+    </main>
+    <div class="foot">版权所有 REISUEI · 樱花城 · 管理台</div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<!-- 确认弹窗 -->
+<div class="overlay hidden" id="overlay">
+  <div class="glass modal">
+    <h4 id="mTitle">确认操作</h4>
+    <p id="mText"></p>
+    <div class="row end">
+      <button class="btn ghost" id="mCancel">取消</button>
+      <button class="btn danger" id="mOk">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* REISUEI — 文章核心模块：数据读取 + Markdown 渲染（零外部依赖） */
+(function () {
+  'use strict';
+
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  /* 行内语法（先转义再加标签，保证内容安全） */
+  function inline(t) {
+    t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, function (_, alt, src) {
+      return '<img src="' + src + '" alt="' + alt + '">';
+    });
+    t = t.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, function (_, txt, href) {
+      return '<a href="' + href + '" target="_blank" rel="noopener">' + txt + '</a>';
+    });
+    t = t.replace(/`([^`]+)`/g, '<code>$1</code>');
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+    t = t.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+    return t;
+  }
+
+  /* 支持：# ## ### 标题、段落、> 引用、- 列表、1. 有序列表、--- 分隔线、``` 代码块、图片、链接、粗体、斜体 */
+  function renderMarkdown(src) {
+    var lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n');
+    var out = [], para = [], quote = [], list = null, code = null;
+
+    function flushPara() {
+      if (para.length) { out.push('<p>' + inline(escapeHtml(para.join(' '))) + '</p>'); para = []; }
+    }
+    function flushQuote() {
+      if (quote.length) { out.push('<blockquote>' + inline(escapeHtml(quote.join(' '))) + '</blockquote>'); quote = []; }
+    }
+    function flushList() {
+      if (list) { out.push('<' + list.tag + '>' + list.items.join('') + '</' + list.tag + '>'); list = null; }
+    }
+    function flushAll() { flushPara(); flushQuote(); flushList(); }
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i];
+
+      if (code) {
+        if (/^\s*```/.test(line)) { out.push('<pre><code>' + escapeHtml(code.join('\n')) + '</code></pre>'); code = null; }
+        else code.push(line);
+        continue;
+      }
+      if (/^\s*```/.test(line)) { flushAll(); code = []; continue; }
+
+      if (!line.trim()) { flushAll(); continue; }
+
+      var m = line.match(/^(#{1,3})\s+(.*)$/);
+      if (m) {
+        flushAll();
+        var lv = m[1].length + 1; // 内容标题从 h2 起，页面主标题为 h1
+        out.push('<h' + lv + '>' + inline(escapeHtml(m[2])) + '</h' + lv + '>');
+        continue;
+      }
+      if (/^\s*---+\s*$/.test(line)) { flushAll(); out.push('<hr>'); continue; }
+      if (/^\s*>\s?(.*)$/.test(line)) {
+        flushPara(); flushList();
+        quote.push(line.replace(/^\s*>\s?/, ''));
+        continue;
+      }
+      var li = line.match(/^\s*[-*]\s+(.*)$/);
+      if (li) {
+        flushPara(); flushQuote();
+        if (!list || list.tag !== 'ul') { flushList(); list = { tag: 'ul', items: [] }; }
+        list.items.push('<li>' + inline(escapeHtml(li[1])) + '</li>');
+        continue;
+      }
+      var ol = line.match(/^\s*\d+\.\s+(.*)$/);
+      if (ol) {
+        flushPara(); flushQuote();
+        if (!list || list.tag !== 'ol') { flushList(); list = { tag: 'ol', items: [] }; }
+        list.items.push('<li>' + inline(escapeHtml(ol[1])) + '</li>');
+        continue;
+      }
+      flushQuote(); flushList();
+      para.push(line.trim());
+    }
+    if (code) out.push('<pre><code>' + escapeHtml(code.join('\n')) + '</code></pre>');
+    flushAll();
+    return out.join('\n');
+  }
+
+  /* 文章数据：优先读取 window.ARTICLES（由 articles.js 提供） */
+  function all() {
+    return Array.isArray(window.ARTICLES) ? window.ARTICLES : [];
+  }
+  function published() {
+    return all().filter(function (a) { return a.status !== 'draft'; });
+  }
+  function byId(id) {
+    return all().filter(function (a) { return a.id === id; })[0] || null;
+  }
+  function formatDate(d) {
+    if (!d) return '';
+    var p = String(d).split('-');
+    if (p.length !== 3) return String(d);
+    return p[0] + ' / ' + p[1] + ' / ' + p[2];
+  }
+
+  window.REISUEI_ART = {
+    escapeHtml: escapeHtml,
+    renderMarkdown: renderMarkdown,
+    all: all,
+    published: published,
+    byId: byId,
+    formatDate: formatDate
+  };
+})();
+</script>
+
+<script>
+'use strict';
+/* ================= 基础 ================= */
+var TOKEN_KEY = 'sk_admin_token';
+var API_KEY = 'sk_api_base';
+var API_BASE = (localStorage.getItem(API_KEY) || '').replace(/\/+$/, '');
+if(API_BASE){ try{ API_BASE = new URL(API_BASE).origin; }catch(e){} } /* 存量坏值（带路径）载入即取根地址 */
+/* https 页面残留的 http 后端地址会被浏览器混合内容拦截 → 载入即清空，回退同源（云端） */
+if(location.protocol === 'https:' && /^http:\/\//i.test(API_BASE)){
+  API_BASE = ''; try{ localStorage.removeItem(API_KEY); }catch(e){}
+}
+var TOKEN = localStorage.getItem(TOKEN_KEY) || '';
+var S = { view:'dash', maint:{on:false,since:0,note:''}, msgs:[], devs:[], vers:[], pwVisible:false };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function p2(n){ return n < 10 ? '0' + n : '' + n; }
+function fmtTime(t){
+  if(!t) return '—';
+  var d = new Date(Number(t));
+  return d.getFullYear() + '-' + p2(d.getMonth()+1) + '-' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function fmtClock(t){ var d = new Date(t||Date.now()); return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); }
+function fmtSize(b){
+  b = Number(b) || 0;
+  if(b >= 1048576) return (b/1048576).toFixed(1) + ' MB';
+  if(b >= 1024) return (b/1024).toFixed(1) + ' KB';
+  return b + ' B';
+}
+function latestOf(arr){
+  return arr.slice().sort(function(a,b){ return (b.versionCode||0) - (a.versionCode||0); })[0] || null;
+}
+
+/* ================= 统一 fetch 封装 ================= */
+/* 云端（热铁盒 scap.rth1.xyz）没有 /api/* 直达路由 → 全部改走云函数 ?p= 归一化；
+   本地 server.js 保持 /api/* 直连不变 */
+function isCloudTarget(){
+  var host = '';
+  try{ host = API_BASE ? new URL(API_BASE).host : location.host; }catch(e){ host = location.host; }
+  return host === 'scap.rth1.xyz';
+}
+function apiUrl(path){
+  if(!isCloudTarget()) return API_BASE + path;
+  var origin = API_BASE || location.origin;
+  var p = String(path).replace(/^\/api\/?/, '').replace(/^\//, '');
+  return origin + '/api.node.js?p=' + encodeURIComponent(p);
+}
+async function api(path, opt){
+  opt = opt || {};
+  var headers = Object.assign({}, opt.headers || {});
+  if(!opt.noAuth) headers['X-Admin-Token'] = TOKEN;
+  var init = { method: opt.method || 'GET', headers: headers, cache:'no-store' };
+  if(opt.body !== undefined) init.body = opt.body;
+  try{
+    var r = await fetch(apiUrl(path), init);
+    var d = null;
+    /* 热铁盒平台对含服务端 fetch 的接口偶发把响应写成两行（第1行为完整结果）→ 逐行兜底解析 */
+    var txt = '';
+    try { txt = await r.text(); } catch(e) { txt = ''; }
+    if (txt) {
+      try { d = JSON.parse(txt); } catch(e) {
+        var ls = txt.split('\n');
+        for (var li = 0; li < ls.length; li++) {
+          if (!ls[li]) continue;
+          try { var pj = JSON.parse(ls[li]); if (pj && typeof pj === 'object') { d = pj; break; } } catch(e2) {}
+        }
+      }
+    }
+    if(!d || typeof d !== 'object') d = { ok:false, error:'响应异常（HTTP ' + r.status + '）' };
+    d.status = r.status;
+    if(!d.ok && !d.error) d.error = '请求失败（HTTP ' + r.status + '）';
+    if(r.status === 401 && !opt.noAuth) sessionExpired();
+    return d;
+  }catch(e){
+    return { ok:false, error:'网络异常，请检查服务地址与连接（https 页面需后端也是 https）', status:0 };
+  }
+}
+function sessionExpired(){
+  var had = !!TOKEN;
+  TOKEN = '';
+  localStorage.removeItem(TOKEN_KEY);
+  showLogin('会话已过期，请重新登录');
+  if(had) toast('会话已过期，请重新登录', 'err');
+}
+
+/* ================= Toast ================= */
+function toast(text, type){
+  var box = document.createElement('div');
+  box.className = 'toast ' + (type || 'ok');
+  box.innerHTML = '<span>' + (type === 'err' ? '⚠' : (type === 'info' ? 'ℹ' : '✓')) + '</span><span>' + esc(text) + '</span>';
+  $('toasts').appendChild(box);
+  setTimeout(function(){
+    box.classList.add('out');
+    setTimeout(function(){ try{ box.remove(); }catch(e){} }, 320);
+  }, type === 'err' ? 4500 : 2600);
+}
+
+/* ================= 确认弹窗（所有破坏性操作） ================= */
+function confirmBox(title, html, okLabel){
+  return new Promise(function(resolve){
+    $('mTitle').textContent = title;
+    $('mText').innerHTML = html;
+    $('mOk').textContent = okLabel || '确认';
+    var ov = $('overlay');
+    ov.classList.remove('hidden');
+    setTimeout(function(){ $('mOk').focus(); }, 30);
+    function done(v){
+      $('mOk').removeEventListener('click', onOk);
+      $('mCancel').removeEventListener('click', onNo);
+      ov.removeEventListener('click', onBg);
+      document.removeEventListener('keydown', onKey);
+      ov.classList.add('hidden');
+      resolve(v);
+    }
+    function onOk(){ done(true); }
+    function onNo(){ done(false); }
+    function onBg(e){ if(e.target === ov) done(false); }
+    function onKey(e){ if(e.key === 'Escape') done(false); else if(e.key === 'Enter') done(true); }
+    $('mOk').addEventListener('click', onOk);
+    $('mCancel').addEventListener('click', onNo);
+    ov.addEventListener('click', onBg);
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* ================= 登录 / 退出 ================= */
+var EYE_ON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.7"/></svg>';
+var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><path d="M4 4l16 16"/></svg>';
+
+function loginErr(msg){ $('loginErr').textContent = msg || ''; }
+function showLogin(msg){
+  $('viewApp').classList.add('hidden');
+  $('viewLogin').classList.remove('hidden');
+  loginErr(msg || '');
+  var srv = $('srv');
+  if(srv) srv.value = API_BASE || '';
+  setTimeout(function(){ try{ $('pw').focus(); }catch(e){} }, 150);
+}
+function showApp(){
+  $('viewLogin').classList.add('hidden');
+  $('viewApp').classList.remove('hidden');
+  loginErr('');
+}
+async function doLogin(){
+  var pw = $('pw').value;
+  if(!pw){ loginErr('请输入密码'); return; }
+  var srv = ($('srv').value || '').trim().replace(/\/+$/, '');
+  if(srv && !/^https?:\/\//i.test(srv)){ loginErr('⚠ 服务地址需以 http:// 或 https:// 开头'); return; }
+  if(srv){ try{ srv = new URL(srv).origin; }catch(e){} } /* 粘整页地址也自动取根地址，避免 /panel 拼进接口 404 */
+  API_BASE = srv;
+  if(srv) localStorage.setItem(API_KEY, srv); else localStorage.removeItem(API_KEY);
+  var btn = $('loginBtn');
+  btn.disabled = true; btn.textContent = '登录中…'; loginErr('');
+  var d = await api('/api/admin/login', {
+    method:'POST', noAuth:true,
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ password: pw })
+  });
+  btn.disabled = false; btn.textContent = '进 入 后 台';
+  if(!d.ok){
+    if(d.status === 429) loginErr('⚠ ' + (d.error || '尝试过于频繁，请 10 分钟后再试'));
+    else if(d.status === 401) loginErr('⚠ ' + (d.error || '密码错误'));
+    else loginErr('⚠ ' + (d.error || '登录失败'));
+    return;
+  }
+  TOKEN = d.token;
+  localStorage.setItem(TOKEN_KEY, TOKEN);
+  $('pw').value = '';
+  showApp();
+  showView('dash');
+}
+function logout(){
+  TOKEN = '';
+  localStorage.removeItem(TOKEN_KEY);
+  S.msgs = []; S.devs = []; S.vers = [];
+  showLogin('');
+  toast('已退出登录', 'info');
+}
+
+/* ================= 视图切换 ================= */
+var VIEWS = ['dash','msgs','devs','vers','arts','prices','songs','announcements','playlists'];
+function showView(v){
+  if(VIEWS.indexOf(v) < 0) v = 'dash';
+  S.view = v;
+  Array.prototype.forEach.call(document.querySelectorAll('.nav-item'), function(a){
+    a.classList.toggle('on', a.dataset.view === v);
+  });
+  VIEWS.forEach(function(x){ $('v-' + x).classList.toggle('hidden', x !== v); });
+  if(v === 'dash') loadDash();
+  else if(v === 'msgs') loadMsgs();
+  else if(v === 'devs') loadDevs();
+  else if(v === 'vers') loadVers();
+  else if(v === 'arts') loadArts();
+  else if(v === 'prices') loadPrices();
+  else if(v === 'songs') loadSongs();
+  else if(v === 'announcements') loadAnns();
+  else if(v === 'playlists') loadPls();
+}
+$('nav').addEventListener('click', function(e){
+  var b = e.target.closest('.nav-item');
+  if(b) showView(b.dataset.view);
+});
+
+/* ================= 维护模式绘制 ================= */
+function paintMaint(){
+  var m = S.maint || { on:false, since:0, note:'' };
+  $('maintSw').classList.toggle('on', !!m.on);
+  $('maintCard').classList.toggle('is-on', !!m.on);
+  var st = $('maintState');
+  st.textContent = m.on ? '已开启 · 对外连接已切断' : '关闭 · 连接正常';
+  st.className = 'state ' + (m.on ? 'on' : 'off');
+  $('maintSince').textContent = (m.on && m.since) ? '自 ' + fmtTime(m.since) + ' 起' : '';
+  $('maintBadge').innerHTML = m.on
+    ? '<span class="tag dev" style="border-color:#ffc9c9;background:#fff2f4;color:#e5484d">MAINTENANCE ON</span>' : '';
+  if(document.activeElement !== $('maintNote')) $('maintNote').value = m.note || '';
+  // 全站警示条
+  $('maintBanner').classList.toggle('hidden', !m.on);
+  $('bannerSince').textContent = (m.on && m.since) ? '· 起始 ' + fmtTime(m.since) : '';
+}
+function paintHealth(kind, text){
+  $('stDot').className = 'dot ' + kind;
+  $('navDot').className = 'dot ' + kind;
+  $('stSvc').textContent = text;
+  $('navHealth').textContent = kind === 'ok' ? '服务正常' : (kind === 'warn' ? '维护中' : '服务异常');
+}
+async function toggleMaint(){
+  var to = !S.maint.on;
+  var ok = await confirmBox(
+    to ? '开启维护模式？' : '恢复对外连接？',
+    to
+      ? '开启后 <b>留言、更新检查、下载、网页版</b> 将立即中断（503），所有用户会看到维护提示页。管理后台不受影响，数据不会丢失。'
+      : '将立即恢复所有对外接口，用户可正常访问。',
+    to ? '开启维护' : '恢复连接'
+  );
+  if(!ok) return;
+  var d = await api('/api/admin/maint', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ on: to, note: $('maintNote').value.trim() })
+  });
+  if(d.status === 401) return;
+  if(!d.ok){ toast(d.error || '操作失败', 'err'); return; }
+  S.maint = d.maint;
+  paintMaint();
+  paintHealth(to ? 'warn' : 'ok', to ? '维护中' : '正常');
+  toast(to ? '维护模式已开启，对外连接已切断' : '维护模式已关闭，服务已恢复', to ? 'info' : 'ok');
+}
+async function saveMaintNote(){
+  var d = await api('/api/admin/maint', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ on: !!S.maint.on, note: $('maintNote').value.trim() })
+  });
+  if(d.status === 401) return;
+  if(!d.ok){ toast(d.error || '保存失败', 'err'); return; }
+  S.maint = d.maint;
+  paintMaint();
+  toast('维护提示已保存');
+}
+
+/* ================= 仪表盘 ================= */
+async function loadDash(){
+  $('stMsgs').textContent = '···'; $('stDevs').textContent = '···';
+  $('stVers').textContent = '···'; $('stSvc').textContent = '检测中';
+  $('stDot').className = 'dot';
+  var rs = await Promise.all([
+    api('/api/ping'), api('/api/admin/maint'), api('/api/admin/messages'),
+    api('/api/admin/devices'), api('/api/admin/versions')
+  ]);
+  if(rs.some(function(d){ return d.status === 401; })) return;
+  var ping = rs[0], maint = rs[1], msgs = rs[2], devs = rs[3], vers = rs[4];
+
+  if(maint.ok){ S.maint = maint.maint; paintMaint(); }
+  else $('maintState').textContent = '加载失败';
+
+  if(ping.ok){
+    if(S.maint.on) paintHealth('warn', '维护中 · ' + fmtClock(ping.time));
+    else paintHealth('ok', '正常 · ' + fmtClock(ping.time));
+  }else{
+    paintHealth('bad', '无响应');
+  }
+  $('stMsgs').textContent = msgs.ok ? msgs.total : '–';
+  $('stDevs').textContent = devs.ok ? devs.total : '–';
+  $('stVers').textContent = vers.ok ? vers.items.length : '–';
+  var firstErr = rs.find(function(d){ return !d.ok; });
+  if(firstErr) toast(firstErr.error || '部分数据加载失败', 'err');
+}
+
+/* ================= 留言管理 ================= */
+function skeleton(n, big){
+  var s = '';
+  for(var i = 0; i < n; i++) s += '<div class="skel' + (big ? ' big' : '') + '"></div>';
+  return s;
+}
+function errBox(msg, fn){
+  return '<div class="errbox">' + esc(msg) + '<button class="btn ghost sm" onclick="' + fn + '">重试</button></div>';
+}
+function msgCard(m){
+  var replied = !!(m.reply && m.reply.text);
+  return '<article class="msg' + (replied ? ' replied' : '') + '" data-id="' + esc(m.id) + '">' +
+    '<div class="msg-top">' +
+      '<span class="msg-time">🕘 ' + fmtTime(m.time) + '</span>' +
+      (replied ? '<span class="tag ok">已回复</span>' : '') +
+      (m.device
+        ? '<span class="tag dev" title="隐藏设备账户，仅管理端可见">设备 · ' + esc(m.device) + '</span>'
+        : '<span class="tag plain">未携带设备</span>') +
+    '</div>' +
+    '<div class="msg-text">' + esc(m.text) + '</div>' +
+    (replied
+      ? '<div class="bubble"><div class="bt">🌸 官方回复 · ' + fmtTime(m.reply.time) + '</div>' + esc(m.reply.text) + '</div>'
+      : '') +
+    '<div class="msg-ops">' +
+      '<button class="btn ghost sm" data-act="' + (replied ? 'reply' : 'reply') + '">' + (replied ? '编辑回复' : '回复') + '</button>' +
+      (replied ? '<button class="btn ghost sm" data-act="clear">清除回复</button>' : '') +
+      '<button class="btn danger sm" data-act="del">删除</button>' +
+    '</div>' +
+    '<div class="editor hidden">' +
+      '<textarea maxlength="500" placeholder="写下官方回复，将展示在留言下方的绿色气泡中…">' + (replied ? esc(m.reply.text) : '') + '</textarea>' +
+      '<div class="row">' +
+        '<button class="btn sm" data-act="save">保存回复</button>' +
+        '<button class="btn ghost sm" data-act="cancel">取消</button>' +
+        '<span class="hint">留空保存 = 清除回复（最多 500 字）</span>' +
+      '</div>' +
+    '</div>' +
+  '</article>';
+}
+function renderMsgs(){
+  var q = ($('msgSearch').value || '').trim().toLowerCase();
+  var list = S.msgs.filter(function(m){
+    if(!q) return true;
+    return (String(m.text || '').toLowerCase().indexOf(q) >= 0) ||
+           (String(m.device || '').toLowerCase().indexOf(q) >= 0);
+  });
+  var box = $('msgList');
+  if(!S.msgs.length){ box.innerHTML = '<div class="glass card"><div class="empty">🌸 还没有留言</div></div>'; return; }
+  if(!list.length){ box.innerHTML = '<div class="glass card"><div class="empty">没有匹配「' + esc(q) + '」的留言</div></div>'; return; }
+  box.innerHTML = '<div class="glass card">' + list.map(msgCard).join('') +
+    '<div class="empty" style="padding-top:4px">— 已显示 ' + list.length + ' / ' + S.msgs.length + ' 条 —</div></div>';
+}
+async function loadMsgs(){
+  $('msgList').innerHTML = '<div class="glass card">' + skeleton(3, true) + '</div>';
+  $('msgStat').textContent = '加载中…';
+  var d = await api('/api/admin/messages');
+  if(d.status === 401) return;
+  if(!d.ok){ $('msgList').innerHTML = '<div class="glass card">' + errBox(d.error || '加载失败', 'loadMsgs()') + '</div>';
+    $('msgStat').textContent = '加载失败'; return; }
+  S.msgs = d.items;
+  $('msgStat').textContent = '共 ' + d.total + ' 条 · device 仅管理端可见';
+  renderMsgs();
+}
+$('msgSearch').addEventListener('input', function(){ if(S.msgs.length || S.msgs === []) renderMsgs(); });
+$('msgList').addEventListener('click', async function(e){
+  var btn = e.target.closest('[data-act]');
+  if(!btn) return;
+  var art = btn.closest('.msg');
+  if(!art) return;
+  var id = art.dataset.id;
+  var act = btn.dataset.act;
+  var ed = art.querySelector('.editor');
+
+  if(act === 'reply'){
+    ed.classList.remove('hidden');
+    ed.querySelector('textarea').focus();
+    return;
+  }
+  if(act === 'cancel'){ ed.classList.add('hidden'); return; }
+
+  if(act === 'save'){
+    var text = ed.querySelector('textarea').value.trim();
+    btn.disabled = true;
+    var d = await api('/api/admin/reply', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id: id, text: text })
+    });
+    btn.disabled = false;
+    if(d.status === 401) return;
+    if(!d.ok){ toast(d.error || '回复失败', 'err'); return; }
+    toast(text ? '官方回复已发布' : '回复已清除');
+    loadMsgs();
+    return;
+  }
+  if(act === 'clear'){
+    var ok1 = await confirmBox('清除官方回复？', '该留言下方的绿色回复气泡将被<b>移除</b>，此操作不可撤销。', '清除回复');
+    if(!ok1) return;
+    var d1 = await api('/api/admin/reply', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id: id, text: '' })
+    });
+    if(d1.status === 401) return;
+    if(!d1.ok){ toast(d1.error || '操作失败', 'err'); return; }
+    toast('回复已清除');
+    loadMsgs();
+    return;
+  }
+  if(act === 'del'){
+    var ok2 = await confirmBox('删除这条留言？', '留言及其官方回复将被<b>永久删除</b>，此操作不可撤销。', '永久删除');
+    if(!ok2) return;
+    var d2 = await api('/api/admin/delete', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ id: id })
+    });
+    if(d2.status === 401) return;
+    if(!d2.ok){ toast(d2.error || '删除失败', 'err'); return; }
+    toast(d2.removed ? '留言已删除' : '留言不存在或已被删除');
+    loadMsgs();
+  }
+});
+
+/* ================= 设备账户 ================= */
+async function loadDevs(){
+  $('devBody').innerHTML = '<tr><td colspan="4">' + skeleton(2) + '</td></tr>';
+  $('devTotal').textContent = '···';
+  var d = await api('/api/admin/devices');
+  if(d.status === 401) return;
+  if(!d.ok){
+    $('devBody').innerHTML = '<tr><td colspan="4">' + errBox(d.error || '加载失败', 'loadDevs()') + '</td></tr>';
+    return;
+  }
+  S.devs = d.items;
+  $('devTotal').textContent = d.total;
+  if(!d.items.length){
+    $('devBody').innerHTML = '<tr><td colspan="4"><div class="empty">暂无设备记录 · 有留言后自动出现</div></td></tr>';
+    return;
+  }
+  $('devBody').innerHTML = d.items.map(function(x){
+    return '<tr><td class="mono">' + esc(x.code || '—') + '</td><td>' + x.count + '</td>' +
+      '<td>' + fmtTime(x.first) + '</td><td>' + fmtTime(x.last) + '</td></tr>';
+  }).join('');
+}
+
+/* ================= 版本发布 ================= */
+function renderVersions(){
+  var items = S.vers.slice().sort(function(a,b){ return (b.versionCode||0) - (a.versionCode||0); });
+  var top = items[0] || null;
+
+  if(!top){
+    $('verLatestBox').innerHTML = '<div class="empty">尚未发布任何版本</div>';
+  }else{
+    var sha = String(top.sha256 || '');
+    $('verLatestBox').innerHTML =
+      '<div class="latest-box">' +
+        '<div class="latest-head"><span class="tag now">当前最新版</span>' +
+          '<span class="latest-ver">v' + esc(top.version) + '</span>' +
+          '<span class="tag dev">versionCode ' + top.versionCode + '</span></div>' +
+        '<div class="kv">' +
+          '<div><span>发布日期</span><b>' + esc(top.date || '—') + '</b></div>' +
+          '<div><span>安装包大小</span><b>' + (top.size ? fmtSize(top.size) : '网盘文件') + '</b></div>' +
+          '<div><span>versionCode</span><b class="ver-code">' + top.versionCode + '</b></div>' +
+          '<div><span>SHA256（前 12 位）</span><b><code>' + esc(sha ? sha.slice(0, 12) : '—') + '</code>' +
+            (sha ? '<button class="btn ghost sm" data-copy="' + esc(sha) + '" title="复制完整 SHA256">复制</button>' : '') +
+          '</b></div>' +
+        '</div>' +
+        (top.notes ? '<p class="latest-notes"><b style="color:var(--pink-d)">更新说明：</b>' + esc(top.notes) + '</p>' : '') +
+        '<div class="row" style="margin-top:14px">' +
+          (top.url ? '<a class="btn" href="' + esc(top.url) + '" target="_blank" rel="noopener">⬇ 下载 APK</a>' : '') +
+          '<span class="hint">' + esc(top.url || '') + '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  if(!items.length){
+    $('verBody').innerHTML = '<tr><td colspan="6"><div class="empty">尚未发布任何版本</div></td></tr>';
+  }else{
+    $('verBody').innerHTML = items.map(function(r){
+      var isTop = top && r.versionCode === top.versionCode;
+      return '<tr>' +
+        '<td>v' + esc(r.version) + (isTop ? ' <span class="tag now">最新</span>' : '') + '</td>' +
+        '<td class="ver-code">' + r.versionCode + '</td>' +
+        '<td>' + esc(r.date || '—') + '</td>' +
+        '<td>' + (r.size ? fmtSize(r.size) : '网盘') + '</td>' +
+        '<td>' + esc(r.notes || '—') + '</td>' +
+        '<td><button class="btn danger sm" data-delver="' + r.versionCode + '">删除</button></td>' +
+      '</tr>';
+    }).join('');
+  }
+  $('upCode').placeholder = top ? '必须大于 ' + top.versionCode : '例如 1';
+}
+async function loadVers(){
+  $('verLatestBox').innerHTML = '<div class="skel big"></div><div class="skel"></div>';
+  $('verBody').innerHTML = '<tr><td colspan="6">' + skeleton(2) + '</td></tr>';
+  var d = await api('/api/admin/versions');
+  if(d.status === 401) return;
+  if(!d.ok){
+    $('verLatestBox').innerHTML = errBox(d.error || '加载失败', 'loadVers()');
+    $('verBody').innerHTML = '';
+    return;
+  }
+  S.vers = d.items;
+  renderVersions();
+}
+$('v-vers').addEventListener('click', async function(e){
+  var cp = e.target.closest('[data-copy]');
+  if(cp){
+    var txt = cp.dataset.copy;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(txt); }
+      else{
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      }
+      toast('已复制完整 SHA256');
+    }catch(err){ toast('复制失败，请手动选择', 'err'); }
+    return;
+  }
+  var del = e.target.closest('[data-delver]');
+  if(del){
+    var code = Number(del.dataset.delver);
+    var rec = S.vers.find(function(r){ return r.versionCode === code; }) || {};
+    var strong = await confirmBox(
+      '删除版本 v' + (rec.version || '?') + '？',
+      'versionCode <b>' + code + '</b> 的版本记录将被移除' +
+      (rec.url ? '，下载链接 <code>' + esc(rec.url) + '</code> 将不再对外提供' : '') +
+      '（网盘里的安装包文件不受影响）。此操作<b>不可恢复</b>。',
+      '永久删除'
+    );
+    if(!strong) return;
+    del.disabled = true;
+    var d = await api('/api/admin/versions', {
+      method:'DELETE', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ versionCode: code })
+    });
+    if(d.status === 401) return;
+    if(!d.ok){ del.disabled = false; toast(d.error || '删除失败', 'err'); return; }
+    toast('版本 v' + (rec.version || code) + ' 已删除');
+    loadVers();
+  }
+});
+
+/* ---------- 版本发布（只登记网盘链接，不传文件字节） ---------- */
+async function uploadApk(){
+  var url = ($('upUrl').value || '').trim();
+  var v = ($('upVer').value || '').trim();
+  var c = Number($('upCode').value);
+  var n = ($('upNotes').value || '').trim();
+  var msg = $('upMsg');
+  if(!/^https?:\/\//i.test(url)){ toast('请填写网盘分享链接（http:// 或 https:// 开头）', 'err'); return; }
+  if(url.length > 500){ toast('下载链接过长', 'err'); return; }
+  if(!/^\d+(\.\d+)*$/.test(v)){ toast('版本号格式不正确，例如 2.8', 'err'); return; }
+  if(!c || c < 1 || !Number.isInteger(c)){ toast('请填写有效的 versionCode', 'err'); return; }
+  msg.textContent = '';
+  var ok = await confirmBox('发布 v' + v + '？',
+    'versionCode <b>' + c + '</b> · 下载链接 <code>' + esc(url) + '</code>。<br>' +
+    '发布后<b>立即生效</b>，所有用户检查更新即可看到。',
+    '发布'
+  );
+  if(!ok) return;
+  var btn = $('upBtn');
+  btn.disabled = true; msg.textContent = '发布中…';
+  var d = await api('/api/admin/publish', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ version: v, versionCode: c, notes: n, url: url })
+  });
+  btn.disabled = false;
+  if(d.status === 401) return;
+  if(!d.ok){
+    msg.textContent = '⚠ ' + (d.error || '发布失败');
+    toast(d.error || '发布失败', 'err');
+    return;
+  }
+  msg.textContent = '';
+  toast('✅ v' + v + '（versionCode ' + c + '）发布成功');
+  $('upUrl').value = ''; $('upVer').value = ''; $('upCode').value = ''; $('upNotes').value = '';
+  loadVers();
+}
+
+/* ================= 文章管理（REISUEI · 合并版，迁自独立文章后台） ================= */
+(function () {
+  var KEY = 'reisuei_admin_articles_v1';
+  var store = [];
+  var currentId = null;
+  var bannerShown = false;
+
+  /* ---------- 存储（localStorage 不可用时静默兜底） ---------- */
+  function lsGet() { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
+  function lsSet(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { toast('保存失败：浏览器存储空间不足，请删除多余的图片或文章', 'err'); } }
+  function lsClear() { try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ } }
+
+  function clone(v) { return JSON.parse(JSON.stringify(v)); }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  /* ---------- 线上数据：先相对路径（同域可用），再绝对地址 fetch，最后 <script> 标签兜底（托管方无跨域头时 fetch 会被拦截，classic script 不受 CORS 限制） ---------- */
+  var siteRaw = null;
+  var siteKnown = false;
+  function siteData() { return siteKnown && Array.isArray(siteRaw) ? clone(siteRaw) : []; }
+  function applyText(text) {
+    var m = text.match(/window\.ARTICLES\s*=\s*([\s\S]*?);?\s*$/);
+    if (!m) throw new Error('数据格式不正确');
+    var data = JSON.parse(m[1]);
+    if (!Array.isArray(data)) throw new Error('数据不是数组');
+    siteRaw = data; siteKnown = true;
+  }
+  function loadByScript() {
+    return new Promise(function (resolve) {
+      var prev = window.ARTICLES;
+      var s = document.createElement('script');
+      s.src = 'https://reisuei.rth1.xyz/articles.js?t=' + Date.now();
+      s.onload = function () {
+        var data = window.ARTICLES;
+        var ok = Array.isArray(data) && data !== prev;
+        if (ok) { siteRaw = JSON.parse(JSON.stringify(data)); siteKnown = true; }
+        if (s.parentNode) s.parentNode.removeChild(s);
+        resolve(ok);
+      };
+      s.onerror = function () {
+        if (s.parentNode) s.parentNode.removeChild(s);
+        resolve(false);
+      };
+      (document.head || document.body).appendChild(s);
+    });
+  }
+  function loadSiteData() {
+    var urls = ['articles.js', 'https://reisuei.rth1.xyz/articles.js'];
+    var i = 0;
+    function next() {
+      if (i >= urls.length) {
+        return loadByScript().then(function (ok) {
+          if (!ok) { siteKnown = false; siteRaw = null; }
+          return ok;
+        });
+      }
+      var u = urls[i++];
+      return fetch(u, { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.text();
+      }).then(function (text) {
+        applyText(text);
+        return true;
+      }).catch(function () { return next(); });
+    }
+    return next();
+  }
+
+  function persist() { lsSet(store); }
+
+  function renderList() {
+    var ul = $('list');
+    $('count').textContent = store.length + ' 篇';
+    var st = $('stArts');
+    if (st) st.textContent = store.length;
+    if (!store.length) {
+      ul.innerHTML = '<li class="empty-side">暂无文章<br>点上方「新建文章」开始</li>';
+      return;
+    }
+    ul.innerHTML = store.map(function (a, i) {
+      var pub = a.status !== 'draft';
+      return '<li class="' + (a.id === currentId ? 'is-active' : '') + '">' +
+        '<button type="button" data-i="' + i + '">' +
+          '<span class="ti">' + REISUEI_ART.escapeHtml(a.title || '（无标题）') + '</span>' +
+          '<span class="me"><span>' + REISUEI_ART.escapeHtml(a.date || '—') + '</span>' +
+          '<span class="st ' + (pub ? 'pub' : '') + '">' + (pub ? '已发布' : '草稿') + '</span></span>' +
+        '</button></li>';
+    }).join('');
+  }
+
+  function findIndex(id) {
+    for (var i = 0; i < store.length; i++) if (store[i].id === id) return i;
+    return -1;
+  }
+
+  function fill(a) {
+    $('title').value = a.title || '';
+    $('category').value = a.category || '';
+    $('date').value = a.date || '';
+    $('summary').value = a.summary || '';
+    $('cover').value = a.cover || '';
+    $('content').value = a.content || '';
+    $('id').value = a.id || '';
+    $('status').value = a.status === 'draft' ? 'draft' : 'published';
+    preview();
+  }
+
+  function collect() {
+    return {
+      id: $('id').value.trim(),
+      title: $('title').value.trim(),
+      category: $('category').value.trim(),
+      date: $('date').value,
+      summary: $('summary').value.trim(),
+      cover: $('cover').value.trim(),
+      content: $('content').value,
+      status: $('status').value
+    };
+  }
+
+  function today() {
+    var d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+
+  function slugify(t) {
+    var s = String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    if (s.length > 40) s = s.slice(0, 40).replace(/-+$/, '');
+    return s;
+  }
+
+  function makeId(title) {
+    var base = slugify(title);
+    if (!base) base = 'post';
+    var id = base, n = 2;
+    while (findIndex(id) !== -1) { id = base + '-' + n; n++; }
+    return id;
+  }
+
+  /* ---------- 写入当前文章 ---------- */
+  function writeBack(silent) {
+    var a = collect();
+    if (!currentId && !a.id && !a.title && !a.content) { return; } /* 空表单不落库，避免产生空壳文章 */
+    if (!a.id) {
+      a.id = makeId(a.title);
+      $('id').value = a.id;
+    }
+    var i = findIndex(a.id);
+    if (i === -1) store.push(a); else store[i] = a;
+    currentId = a.id;
+    persist();
+    renderList();
+    if (!silent) toast('已保存到本浏览器');
+  }
+
+  function select(id) {
+    currentId = id;
+    var i = findIndex(id);
+    if (i === -1) return;
+    fill(store[i]);
+    renderList();
+    try { $('edBody').scrollIntoView({ block: 'nearest' }); } catch (e) { /* 视图隐藏时为无操作 */ }
+  }
+
+  /* ---------- 预览 ---------- */
+  function preview() {
+    var a = collect();
+    var html = '';
+    if (a.cover) html += '<img class="pv-cover" src="' + REISUEI_ART.escapeHtml(a.cover) + '" alt="">';
+    html += '<div class="pv-title">' + (REISUEI_ART.escapeHtml(a.title) || '（未填标题）') + '</div>';
+    html += '<div class="pv-meta">' + REISUEI_ART.escapeHtml(a.category || '未分类') + ' · ' +
+            REISUEI_ART.escapeHtml(REISUEI_ART.formatDate(a.date) || '未填日期') + '</div>';
+    if (a.summary) html += '<div class="pv-sum">' + REISUEI_ART.escapeHtml(a.summary) + '</div>';
+    html += '<div class="pv-body">' + REISUEI_ART.renderMarkdown(a.content) + '</div>';
+    $('preview').innerHTML = html;
+    $('pvDate').textContent = a.status === 'draft' ? '草稿' : '已发布';
+  }
+
+  /* ---------- Markdown 工具条 ---------- */
+  function wrap(before, after) {
+    var ta = $('content');
+    var s = ta.selectionStart, e = ta.selectionEnd;
+    var sel = ta.value.slice(s, e);
+    ta.value = ta.value.slice(0, s) + before + sel + after + ta.value.slice(e);
+    ta.focus();
+    ta.selectionStart = s + before.length;
+    ta.selectionEnd = s + before.length + sel.length;
+    onEdit();
+  }
+
+  /* ---------- 导出 ---------- */
+  function exportFile() {
+    writeBack(true);
+    var json = JSON.stringify(store, null, 2);
+    var out = '/* REISUEI — 文章数据（由樱花城管理台导出覆盖，请勿手工改动结构） */\n' +
+              'window.ARTICLES = ' + json + ';\n';
+    var blob = new Blob([out], { type: 'text/javascript;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'articles.js';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+    toast('已下载 articles.js — 覆盖到网站目录并上传即可发布');
+  }
+
+  /* ---------- 导入 ---------- */
+  function importFile(file) {
+    var r = new FileReader();
+    r.onload = function () {
+      try {
+        var text = String(r.result);
+        var data = null;
+        try { data = JSON.parse(text); } catch (e) { /* 可能是 js 文件 */ }
+        if (!data) {
+          var m = text.match(/window\.ARTICLES\s*=\s*([\s\S]*?);?\s*$/);
+          if (m) data = JSON.parse(m[1]);
+        }
+        if (!Array.isArray(data)) throw new Error('格式不正确');
+        store = data;
+        currentId = null;
+        persist();
+        renderList();
+        $('edBody').hidden = true;
+        toast('已导入 ' + data.length + ' 篇文章');
+      } catch (err) {
+        toast('导入失败：' + err.message, 'err');
+      }
+    };
+    r.readAsText(file, 'utf-8');
+  }
+
+  /* ---------- 编辑自动保存 ---------- */
+  var editTimer;
+  function onEdit() {
+    preview();
+    clearTimeout(editTimer);
+    editTimer = setTimeout(function () { writeBack(true); }, 500);
+  }
+
+  ['title', 'category', 'date', 'summary', 'cover', 'content', 'id', 'status'].forEach(function (k) {
+    $(k).addEventListener('input', onEdit);
+    $(k).addEventListener('change', onEdit);
+  });
+
+  $('list').addEventListener('click', function (e) {
+    var btn = e.target.closest('button[data-i]');
+    if (!btn) return;
+    writeBack(true);
+    select(store[+btn.dataset.i].id);
+    $('edBody').hidden = false;
+  });
+
+  $('btnNew').addEventListener('click', function () {
+    if (currentId) writeBack(true); /* 仅在有选中文章时先保存上一篇，避免残留表单被复活 */
+    var a = { id: '', title: '', category: '', date: today(), summary: '', cover: '', content: '', status: 'published' };
+    a.id = 'new-' + Date.now();          /* 临时占位，保存时按标题生成正式 id */
+    store.push(a);
+    currentId = a.id;
+    persist();
+    fill(a);
+    renderList();
+    $('edBody').hidden = false;
+    $('title').focus();
+    toast('已新建，填写标题与正文', 'info');
+  });
+
+  $('btnSave').addEventListener('click', function () {
+    var t = $('title').value.trim();
+    if (!t) { toast('请先填写标题', 'err'); $('title').focus(); return; }
+    var oldId = currentId;
+    var a = collect();
+    if (!a.id || /^new-\d+$/.test(a.id)) {
+      var fresh = makeId(t);
+      $('id').value = fresh;
+      a.id = fresh;
+      var i = findIndex(oldId);
+      if (i !== -1) store.splice(i, 1);
+    }
+    var j = findIndex(a.id);
+    if (j === -1) store.push(a); else store[j] = a;
+    currentId = a.id;
+    persist();
+    renderList();
+    toast('已保存 · ID：' + a.id);
+  });
+
+  $('btnDelete').addEventListener('click', async function () {
+    if (!currentId) { toast('未选中文章', 'info'); return; }
+    var a = collect();
+    var ok = await confirmBox('确定删除《' + (a.title || '无标题') + '》？',
+      '该文章将从本浏览器草稿中<b>移除</b>；未导出前线上数据不受影响。', '删除');
+    if (!ok) return;
+    var i = findIndex(currentId);
+    if (i !== -1) store.splice(i, 1);
+    currentId = null;
+    persist();
+    renderList();
+    fill({ id: '', title: '', category: '', date: '', summary: '', cover: '', content: '', status: 'published' }); /* 清空残留表单 */
+    $('edBody').hidden = true;
+    toast('已删除');
+  });
+
+  $('btnExport').addEventListener('click', exportFile);
+  $('btnImport').addEventListener('click', function () { $('fileImport').click(); });
+  $('fileImport').addEventListener('change', function () {
+    if (this.files[0]) importFile(this.files[0]);
+    this.value = '';
+  });
+
+  $('btnReload').addEventListener('click', async function () {
+    var ok = await confirmBox('重新载入网站数据？',
+      '放弃浏览器里的修改，重新载入网站上的 <code>articles.js</code>。', '重新载入');
+    if (!ok) return;
+    await loadSiteData();
+    if (!siteKnown) { toast('未获取到线上 articles.js（网络受限），已保留本地草稿', 'err'); showBannerRefresh(); return; }
+    lsClear();
+    store = siteData();
+    currentId = null;
+    renderList();
+    $('edBody').hidden = store.length === 0;
+    if (store.length) select(store[0].id);
+    toast('已载入网站数据');
+  });
+
+  /* ---------- 封面 / 正文插图：转成内嵌数据（自动压缩，防止数据过大导致后台崩溃） ---------- */
+  function shrink(dataUrl, cb) {
+    if (!/^data:image\//.test(dataUrl) || dataUrl.length < 900 * 1024) { cb(dataUrl); return; }
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var s = Math.min(1, 1600 / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * s));
+        c.height = Math.max(1, Math.round(h * s));
+        var ctx = c.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        var out = c.toDataURL('image/jpeg', 0.82);
+        cb(out.length < dataUrl.length ? out : dataUrl);
+      } catch (e) { cb(dataUrl); }
+    };
+    img.onerror = function () { cb(dataUrl); };
+    img.src = dataUrl;
+  }
+  function readImage(file, cb) {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) { toast('图片超过 10MB，请先在相册里压缩后再选择', 'err'); return; }
+    var r = new FileReader();
+    r.onerror = function () { toast('图片读取失败，请重试', 'err'); };
+    r.onload = function () {
+      shrink(String(r.result), function (out) {
+        if (out.length > 1.5 * 1024 * 1024) {
+          confirmBox('图片约 ' + Math.round(out.length / 1024) + ' KB',
+            '内嵌后会让数据文件变大，仍要继续吗？', '继续内嵌').then(function (ok) { if (ok) cb(out); });
+        } else cb(out);
+      });
+    };
+    r.readAsDataURL(file);
+  }
+  $('btnCoverFile').addEventListener('click', function () { $('fileCover').click(); });
+  $('fileCover').addEventListener('change', function () {
+    var f = this.files[0]; this.value = '';
+    readImage(f, function (data) {
+      $('cover').value = data;
+      onEdit();
+      toast('封面已内嵌');
+    });
+  });
+  $('fileInline').addEventListener('change', function () {
+    var f = this.files[0]; this.value = '';
+    readImage(f, function (data) {
+      var ta = $('content');
+      var s = ta.selectionStart;
+      var md = '\n\n![图片说明](' + data + ')\n\n';
+      ta.value = ta.value.slice(0, s) + md + ta.value.slice(ta.selectionEnd);
+      onEdit();
+      toast('图片已插入正文');
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('.toolbar button'), function (b) {
+    b.addEventListener('click', function () {
+      var k = b.dataset.md;
+      if (k === 'h') wrap('## ', '');
+      else if (k === 'b') wrap('**', '**');
+      else if (k === 'i') wrap('*', '*');
+      else if (k === 'q') wrap('> ', '');
+      else if (k === 'ul') wrap('- ', '');
+      else if (k === 'hr') wrap('\n\n---\n\n', '');
+      else if (k === 'img') $('fileInline').click();
+    });
+  });
+
+  /* ---------- 横幅：区分「线上未获取」/「有未导出草稿」/「已一致」 ---------- */
+  function showBanner() {
+    var b = $('artBanner');
+    var saved = lsGet();
+    if (!siteKnown) {
+      b.hidden = false;
+      b.innerHTML = '<span>⚠ <strong>线上 articles.js 暂未获取</strong>（已自动跨域加载仍失败，请检查网络后点「重新获取」）——当前仅编辑本浏览器草稿，导出功能不受影响。</span>' +
+        '<button class="btn ghost sm" id="bnRetry">重新获取</button>';
+      $('bnRetry').addEventListener('click', function () {
+        loadSiteData().then(function () {
+          bannerShown = false;
+          showBanner();
+          if (siteKnown) toast('已获取线上数据'); else toast('仍未获取到线上数据', 'err');
+        });
+      });
+      return;
+    }
+    if (saved && !same(saved, siteRaw)) {
+      b.hidden = false;
+      b.innerHTML = '<span>检测到<strong>本浏览器中的草稿</strong>尚未导出到网站数据。</span>' +
+        '<button class="btn sm" id="bnExport">导出 articles.js</button>' +
+        '<button class="btn ghost sm" id="bnDrop">放弃草稿</button>';
+      $('bnExport').addEventListener('click', exportFile);
+      $('bnDrop').addEventListener('click', async function () {
+        var ok = await confirmBox('放弃本地草稿？',
+          '改用网站上的 <code>articles.js</code>，本地未导出的修改将丢失。', '放弃草稿');
+        if (!ok) return;
+        lsClear();
+        store = siteData();
+        currentId = null;
+        renderList();
+        $('edBody').hidden = store.length === 0;
+        if (store.length) select(store[0].id);
+        b.hidden = true;
+        toast('已放弃本地草稿', 'info');
+      });
+    } else if (saved) {
+      b.hidden = false;
+      b.innerHTML = '<span>当前显示<strong>本浏览器中的草稿</strong>（已与网站数据一致）。</span>' +
+        '<button class="btn ghost sm" id="bnDrop2">重新载入网站数据</button>';
+      $('bnDrop2').addEventListener('click', function () { $('btnReload').click(); });
+    } else {
+      b.hidden = true;
+    }
+  }
+  function showBannerRefresh() { bannerShown = false; showBanner(); }
+
+  /* ---------- 视图入口（showView 调用） ---------- */
+  window.loadArts = function () { renderList(); showBanner(); };
+
+  /* ---------- 启动 ---------- */
+  var saved = lsGet();
+  store = saved && Array.isArray(saved) ? saved : [];
+  renderList();
+  if (store.length) select(store[0].id); else $('edBody').hidden = true;
+  /* 线上数据异步获取：本地无草稿时用线上数据填充，横幅待首次打开文章视图再显示 */
+  loadSiteData().then(function () {
+    if (saved || currentId) return;
+    store = siteData();
+    renderList();
+    if (store.length) select(store[0].id); else $('edBody').hidden = true;
+  });
+})();
+
+/* ================= 价格调控（东城集市 · 后台改价 → 应用端免发版自动同步） ================= */
+/* 目录由 tpl.html 价目表提取：{sec 分区, name 显示名, key=行内 data-n 匹配键, def 应用内默认价} */
+var PRICES_CAT = [{"sec":"⇄ 交换银行货币财经","name":"5l","key":"兑换 5l → 6z","def":"6z"},{"sec":"⇄ 交换银行货币财经","name":"6z","key":"兑换 6z → 5l","def":"5l"},{"sec":"⇄ 交换银行货币财经","name":"小麦64","key":"小麦 64 → 10l","def":"10l"},{"sec":"⇄ 交换银行货币财经","name":"煤炭64","key":"煤炭 64 → 6l","def":"6l"},{"sec":"⇄ 交换银行货币财经","name":"铁锭64","key":"铁锭 64 → 18l","def":"18l"},{"sec":"⇄ 交换银行货币财经","name":"黏土球64","key":"黏土球 64 → 5l","def":"5l"},{"sec":"⇄ 交换银行货币财经","name":"原石64","key":"原石 64 → 24g木棍","def":"24g木棍"},{"sec":"⇄ 交换银行货币财经","name":"树脂团","key":"树脂团 → 6l","def":"6l"},{"sec":"⇄ 交换银行货币财经","name":"树脂团","key":"树脂团 → 7z","def":"7z"},{"sec":"⇄ 交换银行货币财经","name":"树脂块","key":"树脂块 → 54l","def":"54l"},{"sec":"⇄ 交换银行货币财经","name":"树脂块","key":"树脂块 → 63z","def":"63z"},{"sec":"♣ 东郊林场","name":"*1可可豆","key":"可可豆","def":"7l（已包含1l种子税）"},{"sec":"♣ 东郊林场","name":"*3云杉原木","key":"云杉原木","def":"12l 或 15z"},{"sec":"♣ 东郊林场","name":"*1樱花苗","key":"樱花苗","def":"2z"},{"sec":"♣ 东郊林场","name":"*3樱花原木","key":"樱花原木","def":"18l 或 22z"},{"sec":"♣ 东郊林场","name":"*3深色橡木原木","key":"深色橡木原木","def":"15l 或 18z"},{"sec":"♣ 东郊林场","name":"*3红树原木","key":"红树原木","def":"15l 或 18z"},{"sec":"♣ 东郊林场","name":"*3丛林原木","key":"丛林原木","def":"16l 或 19z"},{"sec":"♣ 东郊林场","name":"*3苍白橡木原木","key":"苍白橡木原木","def":"18l 或 22z"},{"sec":"▣ 光明建材","name":"*1玻璃","key":"玻璃","def":"9z"},{"sec":"▣ 光明建材","name":"32*灯","key":"灯","def":"10z"},{"sec":"▣ 光明建材","name":"泥土*1","key":"泥土","def":"3z"},{"sec":"▣ 光明建材","name":"陶瓦*1","key":"陶瓦","def":"22z"},{"sec":"▣ 光明建材","name":"石英块*1","key":"石英块","def":"55z"},{"sec":"▣ 光明建材","name":"*1菌光体","key":"菌光体","def":"120l 或 144z"},{"sec":"⌂ 地块房屋出售","name":"定邦街（东城区）","key":"DCD01","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（西城区）","key":"XCD02","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（东城区）","key":"DCD03","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（西城区）","key":"XCD04","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（东城区）","key":"DCD05","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（西城区）","key":"XCD06","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（东城区）","key":"DCD07","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（西城区）","key":"XCD08","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD09","def":"*8z"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD10","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD12","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD13","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD14","def":"*8z"},{"sec":"⌂ 地块房屋出售","name":"定邦街（承泽区）","key":"CZD15","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS01","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS02","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS03","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS04","def":"*3z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS05","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS06","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS07","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"时代大街（西城区）","key":"XCS08","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM01","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM02","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM03","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM04","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM05","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM06","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM07","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"暮秋街（惟清区）","key":"WQM08","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS01","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS02","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS03","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS04","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS05","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS06","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS07","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"升平街（惟清区）","key":"WQS08","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"花荫里街/南城门大街（北京区）","key":"BJN01","def":"*4.5z"},{"sec":"⌂ 地块房屋出售","name":"花荫里街/南城门大街（北京区）","key":"BJN02","def":"*4z"},{"sec":"⌂ 地块房屋出售","name":"花荫里街/南城门大街（北京区）","key":"BJN03","def":"*4z"},{"sec":"⌂ 地块房屋出售","name":"花荫里街/南城门大街（北京区）","key":"BJN04","def":"*4z"},{"sec":"⌂ 地块房屋出售","name":"花荫里街/南城门大街（北京区）","key":"BJN05","def":"*4.5z"},{"sec":"⌂ 地块房屋出售","name":"花悦街（东城区）","key":"DCH01","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"花悦街（东城区）","key":"DCH02","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"花悦街（东城区）","key":"DCH03","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"花悦街（东城区）","key":"DCH04","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"绥安街（东城区）","key":"CZA01","def":"*2z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"绥安街（东城区）","key":"CZA02","def":"*2z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"绥安街（惟清区）","key":"WQA03","def":"*2z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"熙春街（承泽区）","key":"CZX01","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"熙春街（承泽区）","key":"CZX02","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"影畔街（承泽区）","key":"CZY01","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"影畔街（承泽区）","key":"CZY02","def":"*8z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"元东街（东城区）","key":"DCY01","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"元东街（西城区）","key":"XCY02","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"元东街（西城区）","key":"XCY03","def":"*3z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"卉絮街（东城区）","key":"DCL01","def":"*4z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"卉絮街（西城区）","key":"XCL02","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"卉絮街（西城区）","key":"XCL03","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"卉絮街（西城区）","key":"XCL04","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"卉絮街（西城区）","key":"XCL05","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"霏花街（西城区）","key":"XCF01","def":"*1.5z（含建税）"},{"sec":"⌂ 地块房屋出售","name":"霏花街（西城区）","key":"XCF02","def":"*1.5z（含建税）"}];
+var prState = { over: {}, ver: 0, loaded: false };
+
+function escA(s) { return esc(s).replace(/"/g, '&quot;'); }
+function prCountOf() { var n = 0; for (var k in prState.over) n++; return n; }
+
+function prRender() {
+  var q = ($('prSearch').value || '').trim().toLowerCase();
+  var groups = {}, order = [];
+  PRICES_CAT.forEach(function (c) {
+    if (q && (c.sec + ' ' + c.name + ' ' + c.key).toLowerCase().indexOf(q) === -1) return;
+    if (!groups[c.sec]) { groups[c.sec] = []; order.push(c.sec); }
+    groups[c.sec].push(c);
+  });
+  var html = '';
+  order.forEach(function (sec) {
+    html += '<div class="pr-sec">' + esc(sec) + '</div>';
+    groups[sec].forEach(function (c) {
+      var cur = Object.prototype.hasOwnProperty.call(prState.over, c.key) ? prState.over[c.key] : '';
+      html += '<div class="pr-row">' +
+        '<span class="pr-name">' + esc(c.name) + '<small>' + esc(c.key) + ' · 默认 ' + esc(c.def) + '</small></span>' +
+        '<input type="text" class="pr-in" data-k="' + escA(c.key) + '" value="' + escA(cur) + '" placeholder="默认 ' + escA(c.def) + '" autocomplete="off">' +
+        '<button class="pr-clr" data-k="' + escA(c.key) + '" title="移除改价，恢复默认"' + (cur ? '' : ' disabled') + '>×</button>' +
+        '</div>';
+    });
+  });
+  if (!html) html = '<div class="empty">没有匹配的条目</div>';
+  $('prList').innerHTML = html;
+  $('prCount').textContent = prCountOf();
+  $('prVer').textContent = prState.loaded ? prState.ver : '—';
+}
+
+function loadPrices() {
+  prRender();
+  api('/api/admin/prices').then(function (d) {
+    if (d && d.ok) {
+      prState.over = d.over || {};
+      prState.ver = d.ver || 0;
+      prState.loaded = true;
+      prRender();
+    } else toast((d && d.error) || '价格数据读取失败', 'err');
+  }).catch(function () { toast('价格数据读取失败：网络异常', 'err'); });
+}
+
+async function prSaveBtn() {
+  var b = $('prSave');
+  b.disabled = true;
+  try {
+    var d = await api('/api/admin/prices', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ over: prState.over })
+    });
+    if (d && d.ok) {
+      prState.ver = d.ver;
+      prState.loaded = true;
+      $('prVer').textContent = d.ver;
+      toast('已发布 · ' + prCountOf() + ' 条改价生效（版本 ' + d.ver + '），应用端将自动同步');
+    } else toast((d && d.error) || '保存失败', 'err');
+  } catch (e) { toast('保存失败：网络异常', 'err'); }
+  b.disabled = false;
+}
+
+/* 事件：搜索/输入/清除/保存（元素在本脚本之前已渲染） */
+$('prSearch').addEventListener('input', prRender);
+$('prSave').addEventListener('click', prSaveBtn);
+$('prList').addEventListener('input', function (e) {
+  var t = e.target;
+  if (!t.classList || !t.classList.contains('pr-in')) return;
+  var k = t.getAttribute('data-k');
+  var v = t.value.trim();
+  if (v) prState.over[k] = v; else delete prState.over[k];
+  var clr = t.parentNode.querySelector('.pr-clr');
+  if (clr) clr.disabled = !v;
+  $('prCount').textContent = prCountOf();
+});
+$('prList').addEventListener('click', function (e) {
+  var t = e.target;
+  if (!t.classList || !t.classList.contains('pr-clr') || t.disabled) return;
+  delete prState.over[t.getAttribute('data-k')];
+  var row = t.parentNode;
+  var input = row.querySelector('.pr-in');
+  if (input) input.value = '';
+  t.disabled = true;
+  $('prCount').textContent = prCountOf();
+});
+
+/* ================= 歌曲管理（曲库后台 · GitHub songs.json 代理） ================= */
+var sgState = { cat: null, sha: '', loaded: false, edit: -1, adding: false, busy: false };
+var SG_FIELDS = [
+  { k: 't', label: '歌名', req: true }, { k: 'a', label: '歌手', req: true }, { k: 'al', label: '专辑' },
+  { k: 'lyric', label: '作词' }, { k: 'comp', label: '作曲' }, { k: 'date', label: '发行日期' }
+];
+
+function sgB64(s) {
+  var bytes = new TextEncoder().encode(s), bin = '';
+  for (var i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  return btoa(bin);
+}
+function sgEsc(s) { return esc(String(s == null ? '' : s)); }
+
+async function loadSongs() {
+  if (!sgState.loaded) {
+    $('sgList').innerHTML = '<div class="skel big"></div><div class="skel"></div><div class="skel"></div>';
+  }
+  var d = await api('/api/admin/songs');
+  if (!d.ok) { toast(d.error || '曲库读取失败', 'err'); if (!sgState.loaded) $('sgList').innerHTML = '<div class="empty">曲库读取失败：' + sgEsc(d.error || '') + '</div>'; return; }
+  try { sgState.cat = JSON.parse(d.data); } catch (e) { toast('曲库清单解析失败', 'err'); return; }
+  if (!sgState.cat || !Array.isArray(sgState.cat.songs)) sgState.cat = { ok: true, ver: 0, news: null, songs: [] };
+  sgState.sha = d.sha || '';
+  sgState.loaded = true;
+  sgRender();
+}
+
+function sgRender() {
+  var cat = sgState.cat; if (!cat) return;
+  $('sgCount').textContent = cat.songs.length;
+  $('sgVer').textContent = cat.ver || 0;
+  var q = ($('sgSearch').value || '').trim().toLowerCase();
+  var html = '';
+  cat.songs.forEach(function (s, i) {
+    if (q && ((s.t || '') + ' ' + (s.a || '') + ' ' + (s.al || '')).toLowerCase().indexOf(q) === -1) return;
+    var editing = sgState.edit === i;
+    var badge = '';
+    if (s.hidden) badge += '<span style="display:inline-block;background:#ffe1ec;color:#c93870;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🚫隐藏</span>';
+    if (s.openFrom && Number(s.openFrom) > Date.now()) {
+      var dt = new Date(Number(s.openFrom));
+      badge += '<span style="display:inline-block;background:#fff0c2;color:#a87a00;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">⏰' + dt.toLocaleDateString() + '开放</span>';
+    }
+    if (s.until && Number(s.until) > Date.now()) {
+      var dt2 = new Date(Number(s.until));
+      badge += '<span style="display:inline-block;background:#e8f4ff;color:#1a6dd6;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🌙' + dt2.toLocaleDateString() + '下架</span>';
+    }
+    if (s.until && Number(s.until) > 0 && Number(s.until) <= Date.now()) {
+      badge += '<span style="display:inline-block;background:#f0f0f0;color:#888;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">⏹已下架</span>';
+    }
+    html += '<div class="sg-row" data-i="' + i + '">' +
+      '<span class="sg-no">' + (i + 1) + '</span>' +
+      '<span class="sg-info">' + sgEsc(s.t || '（无歌名）') + badge + '<small>' + sgEsc(s.a || '未知歌手') + ' · ' + sgEsc(s.al || '—') +
+        (s.lyric ? ' · 词:' + sgEsc(s.lyric) : '') + (s.comp ? ' · 曲:' + sgEsc(s.comp) : '') + '</small></span>' +
+      '<span class="sg-acts"><button data-act="edit" data-i="' + i + '">' + (editing ? '收起' : '编辑') + '</button>' +
+        '<button class="danger" data-act="del" data-i="' + i + '">删除</button></span>' +
+      (editing ? sgFormHtml(s, i, false) : '') +
+      '</div>';
+  });
+  if (sgState.adding) {
+    html = sgFormHtml({ t: '', a: '', al: '', lyric: '', comp: '', date: '', lrc: '', cover: '', src: '', hidden: false, openFrom: 0, until: 0 }, -1, true) + html;
+  }
+  if (!html) html = '<div class="empty">' + (q ? '没有匹配的歌曲' : '曲库还是空的，点右上角「新增歌曲」加第一首') + '</div>';
+  $('sgList').innerHTML = html;
+  sgRenderNews();
+}
+
+function sgFormHtml(s, i, isNew) {
+  var f = '';
+  SG_FIELDS.forEach(function (fd) {
+    f += '<div><label>' + fd.label + (fd.req ? ' *' : '') + '</label>' +
+      '<input type="text" data-fd="' + fd.k + '" value="' + sgEsc(s[fd.k] || '') + '" placeholder="' + fd.label + '" autocomplete="off"></div>';
+  });
+  var nowMS = Date.now();
+  var openFromVal = s.openFrom ? new Date(Number(s.openFrom)).toISOString().slice(0,16) : '';
+  var untilVal = s.until ? new Date(Number(s.until)).toISOString().slice(0,16) : '';
+  var stateHtml =
+    '<div class="sg-full sg-state-row">' +
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:500">' +
+        '<input type="checkbox" data-fd="hidden"' + (s.hidden ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--pink)">' +
+        '隐藏（应用端不显示，但保留在曲库中）' +
+      '</label>' +
+    '</div>' +
+    '<div class="sg-full"><label>📅 发布时段（留空=立即/永久）</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <input type="datetime-local" data-fd="openFrom" value="' + openFromVal + '" style="min-width:180px">
+      <span style="color:var(--muted);font-weight:600">~</span>
+      <input type="datetime-local" data-fd="until" value="' + untilVal + '" style="min-width:180px">
+      <small style="color:var(--muted);margin-left:4px">起始留空=立即开放 · 结束留空=永久不下架</small>
+    </div></div>' +
+    '<div class="sg-btns">' +
+      '<button class="btn sm" data-act="save" data-i="' + i + '">' + (isNew ? '✓ 加入曲库' : '✓ 保存修改') + '</button>' +
+      '<button class="btn ghost sm" data-act="cancel">' + (isNew ? '取消新增' : '取消') + '</button>' +
+    '</div></div>';
+}
+
+function sgFormVal(form) {
+  var o = {};
+  Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'), function (el) {
+    if (el.dataset.fd === 'coverfile') return;
+    if (el.dataset.fd === 'hidden') { o.hidden = !!el.checked; return; }
+    if (el.dataset.fd === 'openFrom') {
+      // datetime-local 转 Unix ms，空则 0
+      var v = el.value.trim(); o.openFrom = v ? new Date(v).getTime() : 0; return;
+    }
+    if (el.dataset.fd === 'until') {
+      var v2 = el.value.trim(); o.until = v2 ? new Date(v2).getTime() : 0; return;
+    }
+    o[el.dataset.fd] = el.value.trim();
+  });
+  return o;
+}
+
+async function sgSaveCat(msg) {
+  if (sgState.busy) return false;
+  sgState.busy = true;
+  try {
+    sgState.cat.ok = true;
+    var d = await api('/api/admin/songs', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ b64: sgB64(JSON.stringify(sgState.cat)) })
+    });
+    if (!d.ok) { toast(d.error || '保存失败', 'err'); return false; }
+    toast(msg || ('已保存 · 曲库清单 v' + (sgState.cat.ver || 0) + '，应用端约 60 秒内自动生效'));
+    return true;
+  } catch (e) { toast('保存失败：网络异常', 'err'); return false; }
+  finally { sgState.busy = false; }
+}
+
+async function sgUploadCover(file, form) {
+  if (!file) return;
+  if (file.size > 2200000) { toast('图片太大（>' + Math.round(file.size / 1024 / 1024) + 'MB），请压缩到 2MB 内', 'err'); return; }
+  toast('封面上传中…', 'info');
+  var dataUrl = await new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = rej; r.readAsDataURL(file); });
+  var b64 = String(dataUrl).split(',')[1] || '';
+  var ext = (file.name || '').toLowerCase().match(/\.(png|webp|jpeg)$/);
+  var name = 'cover_' + Date.now() + (ext ? '.' + ext[1] : '.jpg');
+  var d = await api('/api/admin/song-cover', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: name, b64: b64 })
+  });
+  if (!d.ok) { toast(d.error || '封面上传失败', 'err'); return; }
+  var inp = form.querySelector('[data-fd="cover"]');
+  if (inp) inp.value = d.url;
+  var box = form.querySelector('.sg-cover-row');
+  if (box) {
+    var img = box.querySelector('img');
+    if (!img) { img = document.createElement('img'); img.alt = '封面'; box.insertBefore(img, box.firstChild); }
+    var none = box.querySelector('.none'); if (none) none.remove();
+    img.src = d.url;
+  }
+  toast('封面已上传，记得点「保存」', 'ok');
+}
+
+function sgRenderNews() {
+  var cat = sgState.cat; if (!cat) return;
+  var n = cat.news;
+  $('sgNewsState').innerHTML = n && n.id
+    ? '当前状态：<b>弹窗生效中</b> · id ' + sgEsc(String(n.id)) + ' · 已看过用户不会再弹'
+    : '当前状态：<b>未设置</b> · 用户不会看到上新弹窗';
+  $('sgNewsBadge').innerHTML = n && n.id ? '<span class="tag dev" style="border-color:#ffc9c9;background:#fff2f4;color:#e5484d">NEWS ON</span>' : '';
+  if (document.activeElement !== $('sgNewsText')) $('sgNewsText').value = (n && n.text) || '';
+  var picked = {};
+  (n && n.songs || []).forEach(function (x) { picked[x] = 1; });
+  var html = '';
+  cat.songs.forEach(function (s, i) {
+    var label = (s.t || '') + ' - ' + (s.a || '');
+    var checked = Object.prototype.hasOwnProperty.call(picked, label);
+    /* 无生效弹窗时默认勾选最后一首（最新加入） */
+    if (!n && i === cat.songs.length - 1) checked = true;
+    html += '<label><input type="checkbox" value="' + sgEsc(label) + '"' + (checked ? ' checked' : '') + '>' + sgEsc(label) + '</label>';
+  });
+  $('sgNewsPick').innerHTML = html || '<span class="hint">曲库为空</span>';
+}
+
+/* 事件（委托） */
+$('sgSearch').addEventListener('input', sgRender);
+$('sgReload').addEventListener('click', function () { sgState.edit = -1; sgState.adding = false; loadSongs(); });
+$('sgAdd').addEventListener('click', function () { sgState.edit = -1; sgState.adding = !sgState.adding; sgRender(); });
+$('sgList').addEventListener('click', async function (e) {
+  var t = e.target.closest('[data-act]'); if (!t) return;
+  var act = t.dataset.act, i = Number(t.dataset.i);
+  var form = t.closest('.sg-form');
+  if (act === 'edit') { sgState.adding = false; sgState.edit = (sgState.edit === i ? -1 : i); sgRender(); return; }
+  if (act === 'cancel') { sgState.edit = -1; sgState.adding = false; sgRender(); return; }
+  if (act === 'upcover') { var fi = form.querySelector('[data-fd="coverfile"]'); if (fi) fi.click(); return; }
+  if (act === 'del') {
+    var s = sgState.cat.songs[i];
+    var ok = await confirmBox('删除这首歌？', '<b>' + sgEsc(s.t || '') + '</b> - ' + sgEsc(s.a || '') + ' 将从曲库移除（应用端 60 秒后同步消失）。', '删除');
+    if (!ok) return;
+    sgState.cat.songs.splice(i, 1);
+    sgState.edit = -1;
+    if (await sgSaveCat('已删除，应用端即将同步')) sgRender(); else loadSongs();
+    return;
+  }
+  if (act === 'save') {
+    var v = sgFormVal(form);
+    if (!v.t || !v.a) { toast('歌名和歌手必填', 'err'); return; }
+    var isNew = i < 0;
+    if (isNew) {
+      if (!v.src) { toast('请填写音频链接（先用 tools\\add_song.ps1 传音频，或粘贴已有直链）', 'err'); return; }
+      if (!/^https?:\/\//.test(v.src)) { toast('音频链接需以 http:// 或 https:// 开头', 'err'); return; }
+      sgState.cat.songs.push({ t: v.t, a: v.a, al: v.al || v.t, lyric: v.lyric || '', comp: v.comp || '', date: v.date || '', lrc: v.lrc || '', src: v.src, cover: v.cover || '', hidden: !!v.hidden, openFrom: Number(v.openFrom) || 0, until: Number(v.until) || 0 });
+      if (!sgState.cat.ver) sgState.cat.ver = 0;
+      sgState.cat.ver = Number(sgState.cat.ver) + 1;
+      sgState.adding = false;
+    } else {
+      var s2 = sgState.cat.songs[i];
+      ['t', 'a', 'al', 'lyric', 'comp', 'date', 'lrc', 'cover'].forEach(function (k) { s2[k] = v[k] || ''; });
+      s2.hidden = !!v.hidden; s2.openFrom = Number(v.openFrom) || 0; s2.until = Number(v.until) || 0;
+      if (!s2.al) s2.al = s2.t;
+      sgState.cat.ver = Number(sgState.cat.ver || 0) + 1;
+      sgState.edit = -1;
+    }
+    if (await sgSaveCat(isNew ? '已加入曲库 🎉 应用端约 60 秒后自动出现' : null)) { await loadSongs(); sgRender(); } else loadSongs();
+  }
+});
+$('sgList').addEventListener('change', async function (e) {
+  var t = e.target;
+  if (t && t.dataset && t.dataset.fd === 'coverfile' && t.files && t.files[0]) {
+    var form = t.closest('.sg-form');
+    await sgUploadCover(t.files[0], form);
+    t.value = '';
+  }
+});
+$('sgNewsGo').addEventListener('click', async function () {
+  var cat = sgState.cat; if (!cat) return;
+  var text = $('sgNewsText').value.trim();
+  var picks = Array.prototype.map.call($('sgNewsPick').querySelectorAll('input:checked'), function (x) { return x.value; });
+  if (!picks.length) { toast('请至少勾选一首歌曲', 'err'); return; }
+  cat.news = { id: String(Date.now()), title: picks[0].split(' - ')[0], text: text || ('曲库上新！' + picks.join('、') + ' 已上架'), songs: picks };
+  cat.ver = Number(cat.ver || 0) + 1;
+  if (await sgSaveCat('上新弹窗已发布 📣 用户下次进首页即弹')) sgRenderNews(); else loadSongs();
+});
+$('sgNewsClear').addEventListener('click', async function () {
+  var cat = sgState.cat; if (!cat || !cat.news) { toast('当前没有生效中的弹窗', 'info'); return; }
+  var ok = await confirmBox('清除上新弹窗？', '清除后新用户不会再看到该弹窗（已弹过的用户本来就不会再弹）。', '清除');
+  if (!ok) return;
+  cat.news = null;
+  if (await sgSaveCat('弹窗已清除')) sgRenderNews(); else loadSongs();
+});
+
+/* ================= 公告管理 ================= */
+var anState = { edit: -1, adding: false };
+function anEnsureCat(){ if(!sgState.cat){ if(!sgState.loaded){ loadSongs(); return false; } } return true; }
+async function loadAnns(){ if(!sgState.loaded) await loadSongs(); var cat=sgState.cat; if(cat){ if(!Array.isArray(cat.announcements)) cat.announcements=[]; anRender(); } }
+function anRender(){
+  var cat=sgState.cat; if(!cat) return;
+  $('anCount').textContent = cat.announcements.length;
+  var q=($('anSearch').value||'').trim().toLowerCase();
+  var html='';
+  cat.announcements.forEach(function(a,i){
+    if(q && ((a.title||'')+' '+(a.html||'')).toLowerCase().indexOf(q)===-1) return;
+    var editing = anState.edit===i;
+    var now=Date.now();
+    var badge='';
+    if(a.showAt && Number(a.showAt)>now) badge+='<span style="display:inline-block;background:#fff0c2;color:#a87a00;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">⏰'+new Date(Number(a.showAt)).toLocaleDateString()+'上线</span>';
+    if(a.hideAt && Number(a.hideAt)<now) badge+='<span style="display:inline-block;background:#e9ecef;color:#666;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🔕已过期</span>';
+    if(a.priority>0) badge+='<span style="display:inline-block;background:#ffe1ec;color:#c93870;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">⭐优先'+a.priority+'</span>';
+    html+='<div class="sg-row" data-i="'+i+'">'+
+      '<span class="sg-no">'+(i+1)+'</span>'+
+      '<span class="sg-info">'+sgEsc(a.title||'（无标题）')+badge+'<small style="display:block;margin-top:2px">'+sgEsc((a.html||'').substring(0,80))+((a.html||'').length>80?'…':'')+'</small></span>'+
+      '<span class="sg-acts"><button data-act="edit" data-i="'+i+'">'+(editing?'收起':'编辑')+'</button>'+
+      '<button class="danger" data-act="del" data-i="'+i+'">删除</button></span>'+
+      (editing?anFormHtml(a,i,false):'')+'</div>';
+  });
+  if(anState.adding){ html=anFormHtml({id:'',title:'',html:'',showAt:0,hideAt:0,priority:0},-1,true)+html; }
+  if(!html) html='<div class="empty">'+(q?'没有匹配的公告':'还没有公告，点右上角「新增公告」加第一条')+'</div>';
+  $('anList').innerHTML=html;
+}
+function anFormHtml(a,i,isNew){
+  var nowMS=Date.now();
+  var showAtVal=a.showAt?new Date(Number(a.showAt)).toISOString().slice(0,16):'';
+  var hideAtVal=a.hideAt?new Date(Number(a.hideAt)).toISOString().slice(0,16):'';
+  return '<div class="sg-form" data-form="'+i+'">'+
+    '<div class="sg-grid">'+
+      '<div class="sg-full"><label>标题 *</label><input type="text" data-fd="title" value="'+sgEsc(a.title||'')+'" placeholder="例如：🎆 新年好！" autocomplete="off"></div>'+
+      '<div class="sg-full"><label>HTML 内容 *（可写 HTML 标签）</label><textarea class="sg-lrc" data-fd="html" placeholder="<p>欢迎来到樱花城！</p>">'+sgEsc(a.html||'')+'</textarea></div>'+
+      '<div><label>上线时间（留空=立即）</label><input type="datetime-local" data-fd="showAt" value="'+showAtVal+'" style="min-width:200px"></div>'+
+      '<div><label>下线时间（留空=永不）</label><input type="datetime-local" data-fd="hideAt" value="'+hideAtVal+'" style="min-width:200px"></div>'+
+      '<div><label>优先级（数字越大越靠前）</label><input type="number" data-fd="priority" value="'+(a.priority||0)+'" min="0" style="width:100px"></div>'+
+    '</div>'+
+    '<div class="sg-btns">'+
+      '<button class="btn sm" data-act="save" data-i="'+i+'">'+(isNew?'✓ 发布公告':'✓ 保存修改')+'</button>'+
+      '<button class="btn ghost sm" data-act="cancel">'+(isNew?'取消新增':'取消')+'</button>'+
+    '</div></div>';
+}
+function anFormVal(form){
+  var o={};
+  Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'),function(el){
+    if(el.dataset.fd==='showAt'||el.dataset.fd==='hideAt'){ var v=el.value.trim(); o[el.dataset.fd]=v?new Date(v).getTime():0; return; }
+    if(el.dataset.fd==='priority'){ o.priority=Number(el.value)||0; return; }
+    o[el.dataset.fd]=el.value.trim();
+  });
+  return o;
+}
+$('anSearch').addEventListener('input', anRender);
+$('anReload').addEventListener('click', function(){ anState.edit=-1; anState.adding=false; loadAnns(); });
+$('anAdd').addEventListener('click', function(){ anState.edit=-1; anState.adding=!anState.adding; anRender(); });
+$('anList').addEventListener('click', async function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var act=t.dataset.act, i=Number(t.dataset.i), form=t.closest('.sg-form');
+  if(act==='edit'){ anState.adding=false; anState.edit=(anState.edit===i?-1:i); anRender(); return; }
+  if(act==='cancel'){ anState.edit=-1; anState.adding=false; anRender(); return; }
+  if(act==='del'){
+    var a=sgState.cat.announcements[i]; var ok=await confirmBox('删除公告？','<b>'+sgEsc(a.title||'')+'</b> 将从公告列表移除。','删除');
+    if(!ok) return;
+    sgState.cat.announcements.splice(i,1); anState.edit=-1;
+    if(await sgSaveCat('公告已删除')) anRender(); else loadAnns();
+    return;
+  }
+  if(act==='save'){
+    var v=anFormVal(form); if(!v.title||!v.html){ toast('标题和内容必填','err'); return; }
+    var isNew=i<0;
+    if(isNew){ v.id=String(Date.now()); sgState.cat.announcements.push(v); }
+    else { var a2=sgState.cat.announcements[i]; Object.assign(a2,v); }
+    sgState.cat.ver=Number(sgState.cat.ver||0)+1; anState.edit=-1; anState.adding=false;
+    if(await sgSaveCat(isNew?'公告已发布 📣 应用端约 60 秒后同步':null)) anRender(); else loadAnns();
+  }
+});
+
+/* ================= 歌单管理 ================= */
+var plState={ edit:-1, adding:false };
+async function loadPls(){ if(!sgState.loaded) await loadSongs(); var cat=sgState.cat; if(cat){ if(!Array.isArray(cat.playlists)) cat.playlists=[]; plRender(); } }
+function plRender(){
+  var cat=sgState.cat; if(!cat) return;
+  $('plCount').textContent = cat.playlists.length;
+  var q=($('plSearch').value||'').trim().toLowerCase();
+  var html='';
+  cat.playlists.forEach(function(p,i){
+    if(q && ((p.name||'')+' '+(p.type||'')).toLowerCase().indexOf(q)===-1) return;
+    var editing = plState.edit===i;
+    var typeIcon = p.type==='特辑'?'🎁':p.type==='排行榜'?'🏆':'📋';
+    html+='<div class="sg-row" data-i="'+i+'">'+
+      '<span class="sg-no">'+(p.order!=null?sgEsc(String(p.order)):(i+1))+'</span>'+
+      '<span class="sg-info">'+typeIcon+' '+sgEsc(p.name||'（无名称）')+
+      '<span style="background:#f0f0f0;color:#666;padding:1px 8px;border-radius:6px;font-size:11px;margin-left:6px">'+sgEsc(p.type||'歌单')+'</span>'+
+      '<small style="display:block;margin-top:2px">包含 '+(p.songKeys?p.songKeys.length:0)+' 首歌</small></span>'+
+      '<span class="sg-acts"><button data-act="edit" data-i="'+i+'">'+(editing?'收起':'编辑')+'</button>'+
+      '<button class="danger" data-act="del" data-i="'+i+'">删除</button></span>'+
+      (editing?plFormHtml(p,i,false):'')+'</div>';
+  });
+  if(plState.adding){ html=plFormHtml({id:'',name:'',type:'歌单',order:0,songKeys:[]},-1,true)+html; }
+  if(!html) html='<div class="empty">'+(q?'没有匹配的歌单':'还没有歌单，点右上角「新增歌单」创建第一个')+'</div>';
+  $('plList').innerHTML=html;
+}
+function plFormHtml(p,i,isNew){
+  var cat=sgState.cat||{}; var songs=cat.songs||[]; var picked={}; (p.songKeys||[]).forEach(function(x){picked[x]=1;});
+  var songHtml=songs.map(function(s){ var label=(s.t||'')+'|'+(s.a||''); var checked=picked[label]||picked[s.t]?' checked':'';
+    return '<label style="display:flex;align-items:center;gap:6px;padding:4px 0"><input type="checkbox" value="'+sgEsc(label)+'"'+checked+' style="width:14px;height:14px;accent-color:var(--pink)">'+sgEsc(s.t||'')+' - '+sgEsc(s.a||'')+'</label>'; }).join('') || '<span class="hint">曲库为空，请先到歌曲管理添加歌曲</span>';
+  return '<div class="sg-form" data-form="'+i+'">'+
+    '<div class="sg-grid">'+
+      '<div><label>歌单名称 *</label><input type="text" data-fd="name" value="'+sgEsc(p.name||'')+'" placeholder="例如：冬日限定特辑" autocomplete="off"></div>'+
+      '<div><label>类型</label><select data-fd="type" style="min-width:120px">'+
+        ['歌单','特辑','排行榜','主题'].map(function(t){ return '<option value="'+t+'"'+(t===(p.type||'歌单')?' selected':'')+'>'+t+'</option>'; }).join('')+
+      '</select></div>'+
+      '<div><label>排序（数字越小越靠前）</label><input type="number" data-fd="order" value="'+(p.order!=null?p.order:0)+'" min="0" style="width:100px"></div>'+
+      '<div><label>🌙 隐藏此歌单</label><input type="checkbox" data-fd="hidden" style="width:16px;height:16px;accent-color:var(--pink);vertical-align:middle"></div><div><label>⏰ 定时发布（留空=立即）</label><input type="datetime-local" data-fd="openFrom" style="min-width:160px"></div><div><label>⏹ 定时下架（留空=永不下架）</label><input type="datetime-local" data-fd="until" style="min-width:160px"></div><div class="sg-full"><label>包含歌曲（从曲库勾选）</label><div style="max-height:220px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa">'+songHtml+'</div></div>'+
+    '</div>'+
+    '<div class="sg-btns">'+
+      '<button class="btn sm" data-act="save" data-i="'+i+'">'+(isNew?'✓ 创建歌单':'✓ 保存修改')+'</button>'+
+      '<button class="btn ghost sm" data-act="cancel">'+(isNew?'取消新增':'取消')+'</button>'+
+    '</div></div>';
+}
+function plFormVal(form){
+  var o={};
+  Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'),function(el){
+    if(el.dataset.fd==='order'){ o.order=Number(el.value)||0; return; }
+    o[el.dataset.fd]=el.value.trim();
+  });
+  var keys=Array.prototype.map.call(form.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.value;});
+  o.songKeys=keys;
+  return o;
+}
+$('plSearch').addEventListener('input', plRender);
+$('plReload').addEventListener('click', function(){ plState.edit=-1; plState.adding=false; loadPls(); });
+$('plAdd').addEventListener('click', function(){ plState.edit=-1; plState.adding=!plState.adding; plRender(); });
+$('plList').addEventListener('click', async function(e){
+  var t=e.target.closest('[data-act]'); if(!t) return;
+  var act=t.dataset.act, i=Number(t.dataset.i), form=t.closest('.sg-form');
+  if(act==='edit'){ plState.adding=false; plState.edit=(plState.edit===i?-1:i); plRender(); return; }
+  if(act==='cancel'){ plState.edit=-1; plState.adding=false; plRender(); return; }
+  if(act==='del'){
+    var p=sgState.cat.playlists[i]; var ok=await confirmBox('删除歌单？','<b>'+sgEsc(p.name||'')+'</b> 将从歌单列表移除。','删除');
+    if(!ok) return;
+    sgState.cat.playlists.splice(i,1); plState.edit=-1;
+    if(await sgSaveCat('歌单已删除')) plRender(); else loadPls();
+    return;
+  }
+  if(act==='save'){
+    var v=plFormVal(form); if(!v.name){ toast('歌单名称必填','err'); return; }
+    var isNew=i<0;
+    if(isNew){ v.id=String(Date.now()); sgState.cat.playlists.push(v); }
+    else { var p2=sgState.cat.playlists[i]; Object.assign(p2,v); }
+    sgState.cat.ver=Number(sgState.cat.ver||0)+1; plState.edit=-1; plState.adding=false;
+    if(await sgSaveCat(isNew?'歌单已创建 🎧 应用端约 60 秒后同步':null)) plRender(); else loadPls();
+  }
+});
+
+/* ================= 启动 ================= */
+$('pwEye').innerHTML = EYE_ON;
+$('pwEye').addEventListener('click', function(){
+  S.pwVisible = !S.pwVisible;
+  $('pw').type = S.pwVisible ? 'text' : 'password';
+  $('pwEye').innerHTML = S.pwVisible ? EYE_OFF : EYE_ON;
+});
+$('maintSw').addEventListener('click', toggleMaint);
+
+async function boot(){
+  /* 先兜底显示登录界面，防止网络卡住导致全屏黑 */
+  showLogin('');
+  if(!TOKEN) return;
+  /* API 验证加 4 秒 timeout，超时即 fallback */
+  var d = await Promise.race([
+    api('/api/admin/maint'),
+    new Promise(function(r){ setTimeout(function(){ r({ ok:false, error:'验证超时，请重试', status:0 }); }, 4000); })
+  ]);
+  if(d.ok){
+    S.maint = d.maint;
+    showApp();
+    showView('dash');
+  }else if(d.status === 401){
+    /* sessionExpired 已处理，showLogin 已调 */
+  }else{
+    showLogin('网络异常：' + (d.error || '请检查连接'));
+  }
+}
+boot();
+</script>
+</body>
+</html>
