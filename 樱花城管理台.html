@@ -2061,7 +2061,8 @@ function sgRender() {
     if (q && ((s.t || '') + ' ' + (s.a || '') + ' ' + (s.al || '')).toLowerCase().indexOf(q) === -1) return;
     var editing = sgState.edit === i;
     var badge = '';
-    if (s.hidden) badge += '<span style="display:inline-block;background:#ffe1ec;color:#c93870;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🚫隐藏</span>';
+    if (s.hidden === true || s.hidden === 'true' || s.hidden === 1 || s.hidden === '1') badge += '<span style="display:inline-block;background:#ffe1ec;color:#c93870;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🚫隐藏</span>';
+    if (s.plHidden === true || s.plHidden === 'true' || s.plHidden === 1 || s.plHidden === '1') badge += '<span style="display:inline-block;background:#efe7ff;color:#7040c0;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">🎼仅歌单外</span>';
     if (s.openFrom && Number(s.openFrom) > Date.now()) {
       var dt = new Date(Number(s.openFrom));
       badge += '<span style="display:inline-block;background:#fff0c2;color:#a87a00;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;margin-left:6px">⏰' + dt.toLocaleDateString() + '开放</span>';
@@ -2083,7 +2084,7 @@ function sgRender() {
       '</div>';
   });
   if (sgState.adding) {
-    html = sgFormHtml({ t: '', a: '', al: '', lyric: '', comp: '', date: '', lrc: '', cover: '', src: '', hidden: false, openFrom: 0, until: 0 }, -1, true) + html;
+    html = sgFormHtml({ t: '', a: '', al: '', lyric: '', comp: '', date: '', lrc: '', cover: '', src: '', hidden: false, plHidden: false, openFrom: 0, until: 0 }, -1, true) + html;
   }
   if (!html) html = '<div class="empty">' + (q ? '没有匹配的歌曲' : '曲库还是空的，点右上角「新增歌曲」加第一首') + '</div>';
   $('sgList').innerHTML = html;
@@ -2100,10 +2101,14 @@ function sgFormHtml(s, i, isNew) {
   var openFromVal = s.openFrom ? new Date(Number(s.openFrom)).toISOString().slice(0,16) : '';
   var untilVal = s.until ? new Date(Number(s.until)).toISOString().slice(0,16) : '';
   var stateHtml =
-    '<div class="sg-full sg-state-row">' +
+    '<div class="sg-full sg-state-row" style="display:flex;flex-direction:column;gap:8px">' +
       '<label style="display:flex;align-items:center;gap:8px;font-weight:500">' +
-        '<input type="checkbox" data-fd="hidden"' + (s.hidden ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--pink)">' +
-        '隐藏（应用端不显示，但保留在曲库中）' +
+        '<input type="checkbox" data-fd="hidden"' + (s.hidden === true || s.hidden === 'true' || s.hidden === 1 || s.hidden === '1' ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--pink)">' +
+        '🚫 隐藏（应用端完全不显示，曲库保留）' +
+      '</label>' +
+      '<label style="display:flex;align-items:center;gap:8px;font-weight:500">' +
+        '<input type="checkbox" data-fd="plHidden"' + (s.plHidden === true || s.plHidden === 'true' || s.plHidden === 1 || s.plHidden === '1' ? ' checked' : '') + ' style="width:16px;height:16px;accent-color:var(--pink)">' +
+        '🎼 仅在歌单外隐藏（不在曲库列表显示；被歌单选中时，歌单内仍显示且可播放）' +
       '</label>' +
     '</div>' +
     '<div class="sg-full"><label>📅 发布时段（留空=立即/永久）</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -2122,7 +2127,8 @@ function sgFormVal(form) {
   var o = {};
   Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'), function (el) {
     if (el.dataset.fd === 'coverfile') return;
-    if (el.dataset.fd === 'hidden') { o.hidden = !!el.checked; return; }
+    if (el.dataset.fd === 'hidden') { o.hidden = !!el.checked; return; }
+    if (el.dataset.fd === 'plHidden') { o.plHidden = !!el.checked; return; }
     if (el.dataset.fd === 'openFrom') {
       // datetime-local 转 Unix ms，空则 0
       var v = el.value.trim(); o.openFrom = v ? new Date(v).getTime() : 0; return;
@@ -2224,14 +2230,14 @@ $('sgList').addEventListener('click', async function (e) {
     if (isNew) {
       if (!v.src) { toast('请填写音频链接（先用 tools\\add_song.ps1 传音频，或粘贴已有直链）', 'err'); return; }
       if (!/^https?:\/\//.test(v.src)) { toast('音频链接需以 http:// 或 https:// 开头', 'err'); return; }
-      sgState.cat.songs.push({ t: v.t, a: v.a, al: v.al || v.t, lyric: v.lyric || '', comp: v.comp || '', date: v.date || '', lrc: v.lrc || '', src: v.src, cover: v.cover || '', hidden: !!v.hidden, openFrom: Number(v.openFrom) || 0, until: Number(v.until) || 0 });
+      sgState.cat.songs.push({ t: v.t, a: v.a, al: v.al || v.t, lyric: v.lyric || '', comp: v.comp || '', date: v.date || '', lrc: v.lrc || '', src: v.src, cover: v.cover || '', hidden: !!v.hidden, plHidden: !!v.plHidden, openFrom: Number(v.openFrom) || 0, until: Number(v.until) || 0 });
       if (!sgState.cat.ver) sgState.cat.ver = 0;
       sgState.cat.ver = Number(sgState.cat.ver) + 1;
       sgState.adding = false;
     } else {
       var s2 = sgState.cat.songs[i];
       ['t', 'a', 'al', 'lyric', 'comp', 'date', 'lrc', 'cover'].forEach(function (k) { s2[k] = v[k] || ''; });
-      s2.hidden = !!v.hidden; s2.openFrom = Number(v.openFrom) || 0; s2.until = Number(v.until) || 0;
+      s2.hidden = !!v.hidden; s2.plHidden = !!v.plHidden; s2.openFrom = Number(v.openFrom) || 0; s2.until = Number(v.until) || 0;
       if (!s2.al) s2.al = s2.t;
       sgState.cat.ver = Number(sgState.cat.ver || 0) + 1;
       sgState.edit = -1;
