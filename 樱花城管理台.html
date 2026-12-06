@@ -2359,14 +2359,26 @@ function plRender(){
       '<span class="sg-no">'+(p.order!=null?sgEsc(String(p.order)):(i+1))+'</span>'+
       '<span class="sg-info">'+typeIcon+' '+sgEsc(p.name||'（无名称）')+
       '<span style="background:#f0f0f0;color:#666;padding:1px 8px;border-radius:6px;font-size:11px;margin-left:6px">'+sgEsc(p.type||'歌单')+'</span>'+
-      '<small style="display:block;margin-top:2px">包含 '+(p.songKeys?p.songKeys.length:0)+' 首歌</small></span>'+
+      '<small style="display:block;margin-top:2px">包含 '+(p.songKeys?p.songKeys.length:0)+' 首歌'+(p.cover?' · 🖼自定义封面':'')+'</small></span>'+
       '<span class="sg-acts"><button data-act="edit" data-i="'+i+'">'+(editing?'收起':'编辑')+'</button>'+
       '<button class="danger" data-act="del" data-i="'+i+'">删除</button></span>'+
       (editing?plFormHtml(p,i,false):'')+'</div>';
   });
-  if(plState.adding){ html=plFormHtml({id:'',name:'',type:'歌单',order:0,songKeys:[]},-1,true)+html; }
+  if(plState.adding){ html=plFormHtml({id:'',name:'',type:'歌单',order:0,songKeys:[],cover:''},-1,true)+html; }
   if(!html) html='<div class="empty">'+(q?'没有匹配的歌单':'还没有歌单，点右上角「新增歌单」创建第一个')+'</div>';
   $('plList').innerHTML=html;
+}
+function sgDateLocal(v){
+  /* 把 数字时间戳 / ISO / "YYYY-MM-DDTHH:mm" 统一成 datetime-local 可用格式 */
+  if(v===undefined||v===null||v===''||v==='on'||v==='true')return '';
+  var d=null;
+  if(typeof v==='number'){ d=new Date(v); }
+  else { var m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+         if(m){ d=new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5]); }
+         else { var n=Number(v); d=isNaN(n)?new Date(v):new Date(n); } }
+  if(!d||isNaN(d.getTime()))return '';
+  function q(n){return (n<10?'0':'')+n;}
+  return d.getFullYear()+'-'+q(d.getMonth()+1)+'-'+q(d.getDate())+'T'+q(d.getHours())+':'+q(d.getMinutes());
 }
 function plFormHtml(p,i,isNew){
   var cat=sgState.cat||{}; var songs=cat.songs||[]; var picked={}; (p.songKeys||[]).forEach(function(x){picked[x]=1;});
@@ -2375,11 +2387,12 @@ function plFormHtml(p,i,isNew){
   return '<div class="sg-form" data-form="'+i+'">'+
     '<div class="sg-grid">'+
       '<div><label>歌单名称 *</label><input type="text" data-fd="name" value="'+sgEsc(p.name||'')+'" placeholder="例如：冬日限定特辑" autocomplete="off"></div>'+
+      '<div class="sg-full"><label>🖼 歌单封面（可选 · 留空自动用第一首歌封面）</label><input type="text" data-fd="cover" value="'+sgEsc(p.cover||'')+'" placeholder="https://... 图片链接" autocomplete="off" style="width:100%"></div>'+
       '<div><label>类型</label><select data-fd="type" style="min-width:120px">'+
         ['歌单','特辑','排行榜','主题'].map(function(t){ return '<option value="'+t+'"'+(t===(p.type||'歌单')?' selected':'')+'>'+t+'</option>'; }).join('')+
       '</select></div>'+
       '<div><label>排序（数字越小越靠前）</label><input type="number" data-fd="order" value="'+(p.order!=null?p.order:0)+'" min="0" style="width:100px"></div>'+
-      '<div><label>🌙 隐藏此歌单</label><input type="checkbox" data-fd="hidden" style="width:16px;height:16px;accent-color:var(--pink);vertical-align:middle"></div><div><label>⏰ 定时发布（留空=立即）</label><input type="datetime-local" data-fd="openFrom" style="min-width:160px"></div><div><label>⏹ 定时下架（留空=永不下架）</label><input type="datetime-local" data-fd="until" style="min-width:160px"></div><div class="sg-full"><label>包含歌曲（从曲库勾选）</label><div style="max-height:220px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa">'+songHtml+'</div></div>'+
+      '<div><label>🌙 隐藏此歌单</label><input type="checkbox" data-fd="hidden" '+((p.hidden===true||p.hidden==='true'||p.hidden===1||p.hidden==='1')?' checked':'')+' style="width:16px;height:16px;accent-color:var(--pink);vertical-align:middle"></div><div><label>⏰ 定时发布（留空=立即）</label><input type="datetime-local" data-fd="openFrom" value="'+sgDateLocal(p.openFrom)+'" style="min-width:160px"></div><div><label>⏹ 定时下架（留空=永不下架）</label><input type="datetime-local" data-fd="until" value="'+sgDateLocal(p.until)+'" style="min-width:160px"></div><div class="sg-full"><label>包含歌曲（从曲库勾选）</label><div style="max-height:220px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa">'+songHtml+'</div></div>'+
     '</div>'+
     '<div class="sg-btns">'+
       '<button class="btn sm" data-act="save" data-i="'+i+'">'+(isNew?'✓ 创建歌单':'✓ 保存修改')+'</button>'+
@@ -2389,10 +2402,22 @@ function plFormHtml(p,i,isNew){
 function plFormVal(form){
   var o={};
   Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'),function(el){
-    if(el.dataset.fd==='order'){ o.order=Number(el.value)||0; return; }
-    o[el.dataset.fd]=el.value.trim();
+    var fd=el.dataset.fd;
+    /* 复选框取 checked 布尔值(修复: 原先读 .value 得到 "on", 歌单一保存就被标记隐藏) */
+    if(el.type==='checkbox'){ o[fd]=!!el.checked; return; }
+    if(fd==='order'){ o.order=Number(el.value)||0; return; }
+    /* 时间字段转毫秒时间戳(前端按 Number 比较), 空值存 0 */
+    if(fd==='openFrom'||fd==='until'){
+      var tv=(el.value||'').trim();
+      if(!tv){ o[fd]=0; return; }
+      var mm=tv.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+      var ts=mm?new Date(+mm[1],+mm[2]-1,+mm[3],+mm[4],+mm[5]).getTime():new Date(tv).getTime();
+      o[fd]=isNaN(ts)?0:ts;
+      return;
+    }
+    o[fd]=(el.value||'').trim();
   });
-  var keys=Array.prototype.map.call(form.querySelectorAll('input[type=checkbox]:checked'),function(x){return x.value;});
+  var keys=Array.prototype.map.call(form.querySelectorAll('input[type=checkbox][value]:checked'),function(x){return x.value;});
   o.songKeys=keys;
   return o;
 }
