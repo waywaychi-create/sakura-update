@@ -1375,7 +1375,22 @@ function newsPickImg(inp){
       $('newsImgClr').style.display='';
       toast('图片已就绪（'+Math.round(newsImgData.length/1365)+'KB），点发布上传','ok');
     };
-    img.onerror=function(){ toast('图片读取失败','error'); };
+    img.onerror=function(){
+      /* 解码失败：HEIC/HEIF 或损坏文件。若是常见格式且不超限，降级直传原始数据 */
+      var u=r.result||'';
+      if(/data:image\/(jpeg|jpg|png|webp);base64,/i.test(u)&&u.length<3100000){
+        newsImgData=u;
+        $('newsImg').value='';
+        $('newsImg').placeholder='已选择本地图（原图直传）';
+        var pv=$('newsImgPrev'); pv.style.display='none';
+        $('newsImgClr').style.display='';
+        toast('图片解码受限，将按原图直传（'+Math.round(u.length/1365)+'KB）','ok');
+      } else {
+        var isH=/data:image\/(heic|heif)/i.test(u);
+        toast(isH?'此图是 HEIC/HEIF 格式（iPhone/部分安卓相册默认），浏览器解不开——请截图或转成 JPG 后再选':'图片读取失败：文件可能损坏，请换一张 JPG/PNG 图片','error');
+        newsClearImg();
+      }
+    };
     img.src=r.result;
   };
   r.readAsDataURL(f);
