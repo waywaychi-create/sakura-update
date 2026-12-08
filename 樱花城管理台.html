@@ -533,7 +533,7 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
         <div class="glass card">
           <h3>🏛 政务处理
             <span class="side"><button class="btn ghost sm" onclick="loadGovs()">刷新</button></span></h3>
-          <p class="hint" style="margin:0">玩家提交的政务事项。回复不会公开显示在这里的留言板，而是进入 App「邮箱」——在邮箱管理里发布对应邮件即可送达。</p>
+          <p class="hint" style="margin:0">玩家提交的政务事项。点「回复」会直接生成一封邮箱邮件送达 App（不公开显示在留言板），无需再去邮箱管理页发布。</p>
         </div>
         <div id="govList"><div class="skel big"></div></div>
       </section>
@@ -1276,7 +1276,7 @@ async function loadGovs(){
         '<span class="hint">玩家 '+esc(g.pid||'')+' · '+fmtTime(g.time)+'</span></div>'+
         '<div class="hint" style="white-space:pre-wrap;word-break:break-word;margin:6px 0">'+esc(g.text||'')+'</div>'+
         (g.reply?'<div style="background:#fff0f6;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#e5337c">🌸 回复：'+esc(g.reply.text)+'</div>':'')+
-        '<div class="row" style="margin-top:8px"><input type="text" placeholder="回复内容（发布到邮箱后送达）" id="greply-'+g.id+'" style="flex:1">'+
+        '<div class="row" style="margin-top:8px"><input type="text" placeholder="回复内容（将直接送达 App 邮箱）" id="greply-'+g.id+'" style="flex:1">'+
         '<button class="btn ghost sm" onclick="replyGov(\''+g.id+'\')">回复</button>'+
         '<button class="btn ghost sm" onclick="delGov(\''+g.id+'\')">删除</button></div></div>';
     }).join('') : '<div class="glass card"><div class="hint">暂无政务提交</div></div>';
@@ -1285,7 +1285,7 @@ async function loadGovs(){
 async function replyGov(id){
   var v = ($('greply-'+id).value||'').trim();
   if(!v){ toast('请填写回复内容','error'); return; }
-  try{ await api('/api/admin/gov-reply',{method:'POST',body:{id:id,text:v}}); toast('已记录回复','ok'); loadGovs(); }
+  try{ await api('/api/admin/gov-reply',{method:'POST',body:{id:id,text:v}}); toast('回复已送达 App 邮箱','ok'); loadGovs(); }
   catch(e){ toast('失败：'+(e.message||''),'error'); }
 }
 async function delGov(id){
