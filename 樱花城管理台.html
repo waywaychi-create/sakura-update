@@ -1359,41 +1359,35 @@ var newsImgData='';
 function newsPickImg(inp){
   var f=inp.files&&inp.files[0]; if(!f)return;
   if(!/^image\//.test(f.type)){ toast('请选择图片文件','error'); return; }
-  var r=new FileReader();
-  r.onload=function(){
-    var img=new Image();
-    img.onload=function(){
-      /* 压缩：最长边 1080，JPEG 0.82 */
+  if(f.size>18000000){ toast('图片太大（'+Math.round(f.size/1048576)+'MB），请先选小一点的图','error'); return; }
+  var url=URL.createObjectURL(f); /* Blob URL：解码兼容性远好于 dataURL */
+  var img=new Image();
+  img.onload=function(){
+    try{
       var w=img.naturalWidth,h=img.naturalHeight,MAX=1080;
       if(w>MAX||h>MAX){ var k=MAX/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
       var c=document.createElement('canvas'); c.width=w; c.height=h;
       c.getContext('2d').drawImage(img,0,0,w,h);
       newsImgData=c.toDataURL('image/jpeg',0.82);
+      URL.revokeObjectURL(url);
       $('newsImg').value='';
       $('newsImg').placeholder='已选择本地图（'+w+'x'+h+'，发布时自动上传）';
       var pv=$('newsImgPrev'); pv.src=newsImgData; pv.style.display='inline-block';
       $('newsImgClr').style.display='';
       toast('图片已就绪（'+Math.round(newsImgData.length/1365)+'KB），点发布上传','ok');
-    };
-    img.onerror=function(){
-      /* 解码失败：HEIC/HEIF 或损坏文件。若是常见格式且不超限，降级直传原始数据 */
-      var u=r.result||'';
-      if(/data:image\/(jpeg|jpg|png|webp);base64,/i.test(u)&&u.length<3100000){
-        newsImgData=u;
-        $('newsImg').value='';
-        $('newsImg').placeholder='已选择本地图（原图直传）';
-        var pv=$('newsImgPrev'); pv.style.display='none';
-        $('newsImgClr').style.display='';
-        toast('图片解码受限，将按原图直传（'+Math.round(u.length/1365)+'KB）','ok');
-      } else {
-        var isH=/data:image\/(heic|heif)/i.test(u);
-        toast(isH?'此图是 HEIC/HEIF 格式（iPhone/部分安卓相册默认），浏览器解不开——请截图或转成 JPG 后再选':'图片读取失败：文件可能损坏，请换一张 JPG/PNG 图片','error');
-        newsClearImg();
-      }
-    };
-    img.src=r.result;
+    }catch(e){
+      URL.revokeObjectURL(url);
+      newsClearImg();
+      toast('图片处理失败：'+(e.message||'未知错误')+'，请换一张试试','error');
+    }
   };
-  r.readAsDataURL(f);
+  img.onerror=function(){
+    URL.revokeObjectURL(url);
+    var isH=/(heic|heif)/i.test(f.type||'')||/\.heic$/i.test(f.name||'');
+    toast(isH?'此图是 HEIC/HEIF 格式（iPhone/部分安卓相册默认），请截图或转成 JPG 后再选':'图片解码失败：请换一张 JPG/PNG 图片（或截图后再选）','error');
+    newsClearImg();
+  };
+  img.src=url;
 }
 function newsClearImg(){
   newsImgData=''; $('newsImgFile').value='';
