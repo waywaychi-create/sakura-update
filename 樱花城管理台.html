@@ -414,6 +414,8 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>仪表盘</button>
       <button class="nav-item" data-view="msgs">
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9.4L5 21v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 5v2h10V9H7zm0 4v2h7v-2H7z"/></svg>留言管理</button>
+      <button class="nav-item" data-view="mails">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M3.5 7.5 12 14l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>邮箱管理</button>
       <button class="nav-item" data-view="devs">
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v12h8V5H8zm1 14h6v1H9v-1z"/></svg>设备账户</button>
       <button class="nav-item" data-view="vers">
@@ -495,6 +497,31 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
           </div>
         </div>
         <div id="msgList"><div class="skel big"></div><div class="skel big"></div><div class="skel big"></div></div>
+      </section>
+
+      <!-- ======== 邮箱管理 ======== -->
+      <section id="v-mails" class="hidden">
+        <div class="glass card">
+          <h3>📮 邮箱管理
+            <span class="side"><button class="btn ghost sm" onclick="loadMails()">刷新</button></span></h3>
+          <p class="hint" style="margin:0 0 10px">发布的邮件会进入 App「邮箱」页（政务回复 / 安装包 / 通知）。未读红点按设备区分，点开即已读。</p>
+          <div class="row">
+            <select id="mailType" class="sel" style="max-width:150px">
+              <option value="notice">📢 通知</option>
+              <option value="gov">🏛 政务回复</option>
+              <option value="apk">📦 安装包</option>
+            </select>
+            <input type="text" id="mailTitle" placeholder="邮件标题" style="flex:1;min-width:180px">
+          </div>
+          <div class="row">
+            <textarea id="mailBody" placeholder="邮件正文（支持换行）" rows="4" style="flex:1"></textarea>
+          </div>
+          <div class="row">
+            <button class="btn primary" onclick="addMail()">📤 发布邮件</button>
+            <span class="hint" id="mailStat">—</span>
+          </div>
+        </div>
+        <div id="mailList"><div class="skel big"></div></div>
       </section>
 
       <!-- ======== 设备账户 ======== -->
@@ -1091,7 +1118,7 @@ function logout(){
 }
 
 /* ================= 视图切换 ================= */
-var VIEWS = ['dash','msgs','devs','vers','arts','prices','songs','announcements','playlists'];
+var VIEWS = ['dash','msgs','mails','devs','vers','arts','prices','songs','announcements','playlists'];
 function showView(v){
   if(VIEWS.indexOf(v) < 0) v = 'dash';
   S.view = v;
@@ -1101,6 +1128,7 @@ function showView(v){
   VIEWS.forEach(function(x){ $('v-' + x).classList.toggle('hidden', x !== v); });
   if(v === 'dash') loadDash();
   else if(v === 'msgs') loadMsgs();
+  else if(v === 'mails') loadMails();
   else if(v === 'devs') loadDevs();
   else if(v === 'vers') loadVers();
   else if(v === 'arts') loadArts();
@@ -1195,6 +1223,42 @@ async function loadDash(){
   $('stVers').textContent = vers.ok ? vers.items.length : '–';
   var firstErr = rs.find(function(d){ return !d.ok; });
   if(firstErr) toast(firstErr.error || '部分数据加载失败', 'err');
+}
+
+/* ================= 邮箱管理 ================= */
+async function loadMails(){
+  try{
+    var d = await api('/api/admin/mails');
+    var items = d.items || [];
+    $('mailStat').textContent = '共 ' + items.length + ' 封邮件';
+    $('mailList').innerHTML = items.length ? items.map(function(m){
+      var ico = m.type==='apk'?'📦':(m.type==='gov'?'🏛':'📢');
+      var typ = m.type==='apk'?'安装包':(m.type==='gov'?'政务回复':'通知');
+      return '<div class="glass card" style="padding:12px 14px;margin-bottom:8px;display:flex;gap:12px;align-items:flex-start">'+
+        '<div style="font-size:22px">'+ico+'</div>'+
+        '<div style="flex:1;min-width:0"><div style="font-weight:800;font-size:14px">'+esc(m.title||'')+'</div>'+
+        '<div class="hint" style="white-space:pre-wrap;word-break:break-word">'+esc(m.body||'')+'</div>'+
+        '<div class="hint">'+typ+' · '+fmtTime(m.time)+' · '+esc(m.id||'')+'</div></div>'+
+        '<button class="btn ghost sm" onclick="delMail(\''+m.id+'\')">删除</button></div>';
+    }).join('') : '<div class="glass card"><div class="hint">暂无邮件，发布第一封吧</div></div>';
+  }catch(e){ $('mailList').innerHTML = '<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
+}
+async function addMail(){
+  var title = ($('mailTitle').value||'').trim();
+  var body = ($('mailBody').value||'').trim();
+  var type = $('mailType').value;
+  if(!title){ toast('请填写标题','error'); return; }
+  try{
+    await api('/api/admin/mail-add',{method:'POST',body:{title:title,body:body,type:type}});
+    $('mailTitle').value=''; $('mailBody').value='';
+    toast('邮件已发布','ok'); loadMails();
+  }catch(e){ toast('发布失败：'+(e.message||''),'error'); }
+}
+async function delMail(id){
+  var ok = await confirmBox('删除这封邮件？','删除后所有设备的邮箱里都不再显示。');
+  if(!ok) return;
+  try{ await api('/api/admin/mail-del',{method:'POST',body:{id:id}}); toast('已删除','ok'); loadMails(); }
+  catch(e){ toast('删除失败：'+(e.message||''),'error'); }
 }
 
 /* ================= 留言管理 ================= */
@@ -2127,7 +2191,8 @@ function sgFormVal(form) {
   var o = {};
   Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'), function (el) {
     if (el.dataset.fd === 'coverfile') return;
-    if (el.dataset.fd === 'hidden') { o.hidden = !!el.checked; return; }
+    if (el.dataset.fd === 'hidden') { o.hidden = !!el.checked; return; }
+
     if (el.dataset.fd === 'plHidden') { o.plHidden = !!el.checked; return; }
     if (el.dataset.fd === 'openFrom') {
       // datetime-local 转 Unix ms，空则 0
