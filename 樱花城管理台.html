@@ -559,13 +559,18 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
         <div class="glass card">
           <h3>📰 资讯管理
             <span class="side"><button class="btn ghost sm" onclick="loadNewsAdmin()">刷新</button></span></h3>
-          <p class="hint" style="margin:0 0 10px">发布的资讯会显示在 App 首页资讯条、樱花视听入口与资讯中心。配图填图片直链。</p>
+          <p class="hint" style="margin:0 0 10px">发布的资讯会显示在 App 首页资讯条、樱花视听入口与资讯中心。配图可填图片直链，或直接上传本地图片（自动压缩后上传）。</p>
           <div class="row">
             <input type="text" id="newsTitle" placeholder="资讯标题" style="flex:1;min-width:180px">
             <input type="text" id="newsDate" placeholder="发布日期(如 2026-12-08)" style="max-width:200px">
           </div>
           <div class="row">
-            <input type="text" id="newsImg" placeholder="配图直链（可选，https://…）" style="flex:1">
+            <input type="text" id="newsImg" placeholder="配图直链（可选，https://…；也可点右侧上传本地图）" style="flex:1">
+            <label class="btn ghost sm" style="cursor:pointer;white-space:nowrap">📷 本地图
+              <input type="file" id="newsImgFile" accept="image/*" style="display:none" onchange="newsPickImg(this)">
+            </label>
+            <img id="newsImgPrev" alt="" style="display:none;max-height:40px;border-radius:8px">
+            <button class="btn ghost sm" id="newsImgClr" style="display:none" onclick="newsClearImg()">✕</button>
           </div>
           <div class="row">
             <textarea id="newsBody" placeholder="资讯正文" rows="4" style="flex:1"></textarea>
@@ -1350,15 +1355,48 @@ async function loadNewsAdmin(){
     }).join('') : '<div class="glass card"><div class="hint">暂无资讯</div></div>';
   }catch(e){ $('newsList').innerHTML = '<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
 }
+var newsImgData='';
+function newsPickImg(inp){
+  var f=inp.files&&inp.files[0]; if(!f)return;
+  if(!/^image\//.test(f.type)){ toast('请选择图片文件','error'); return; }
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      /* 压缩：最长边 1080，JPEG 0.82 */
+      var w=img.naturalWidth,h=img.naturalHeight,MAX=1080;
+      if(w>MAX||h>MAX){ var k=MAX/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+      var c=document.createElement('canvas'); c.width=w; c.height=h;
+      c.getContext('2d').drawImage(img,0,0,w,h);
+      newsImgData=c.toDataURL('image/jpeg',0.82);
+      $('newsImg').value='';
+      $('newsImg').placeholder='已选择本地图（'+w+'x'+h+'，发布时自动上传）';
+      var pv=$('newsImgPrev'); pv.src=newsImgData; pv.style.display='inline-block';
+      $('newsImgClr').style.display='';
+      toast('图片已就绪（'+Math.round(newsImgData.length/1365)+'KB），点发布上传','ok');
+    };
+    img.onerror=function(){ toast('图片读取失败','error'); };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+}
+function newsClearImg(){
+  newsImgData=''; $('newsImgFile').value='';
+  $('newsImg').placeholder='配图直链（可选，https://…；也可点右侧上传本地图）';
+  $('newsImgPrev').style.display='none'; $('newsImgClr').style.display='none';
+}
 async function addNewsAdmin(){
   var title=($('newsTitle').value||'').trim();
   var body=($('newsBody').value||'').trim();
   var date=($('newsDate').value||'').trim();
-  var img=($('newsImg').value||'').trim();
+  var img=newsImgData||($('newsImg').value||'').trim();
   if(!title){ toast('请填写标题','error'); return; }
+  if(newsImgData) toast('图片上传中…','info');
   try{
     await api('/api/admin/news-add',{method:'POST',body:{title:title,body:body,date:date,img:img}});
-    $('newsTitle').value='';$('newsBody').value='';$('newsDate').value='';$('newsImg').value='';
+    newsImgData='';
+    $('newsTitle').value='';$('newsBody').value='';$('newsDate').value='';
+    newsClearImg();
     toast('资讯已发布','ok'); loadNewsAdmin();
   }catch(e){ toast('发布失败：'+(e.message||''),'error'); }
 }
