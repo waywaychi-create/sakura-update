@@ -416,6 +416,10 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H9.4L5 21v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zm3 5v2h10V9H7zm0 4v2h7v-2H7z"/></svg>留言管理</button>
       <button class="nav-item" data-view="mails">
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><rect x="2.5" y="5" width="19" height="14" rx="3.5"/><path d="M3.5 7.5 12 14l8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>邮箱管理</button>
+      <button class="nav-item" data-view="govs">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 3 6v6c0 5 3.8 9.2 9 10 5.2-.8 9-5 9-10V6l-9-4zm0 4.2 5 2.3V12c0 3.4-2.2 6.4-5 7.2C9.2 18.4 7 15.4 7 12V8.5l5-2.3z"/></svg>政务处理</button>
+      <button class="nav-item" data-view="news">
+        <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M4 3h13l3 3v15H4V3zm3 5v2h10V8H7zm0 4v2h10v-2H7zm0 4v2h7v-2H7z"/></svg>资讯管理</button>
       <button class="nav-item" data-view="devs">
         <svg class="ni" viewBox="0 0 24 24" fill="currentColor"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm1 3v12h8V5H8zm1 14h6v1H9v-1z"/></svg>设备账户</button>
       <button class="nav-item" data-view="vers">
@@ -522,6 +526,40 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
           </div>
         </div>
         <div id="mailList"><div class="skel big"></div></div>
+      </section>
+
+      <!-- ======== 政务处理 ======== -->
+      <section id="v-govs" class="hidden">
+        <div class="glass card">
+          <h3>🏛 政务处理
+            <span class="side"><button class="btn ghost sm" onclick="loadGovs()">刷新</button></span></h3>
+          <p class="hint" style="margin:0">玩家提交的政务事项。回复不会公开显示在这里的留言板，而是进入 App「邮箱」——在邮箱管理里发布对应邮件即可送达。</p>
+        </div>
+        <div id="govList"><div class="skel big"></div></div>
+      </section>
+
+      <!-- ======== 资讯管理 ======== -->
+      <section id="v-news" class="hidden">
+        <div class="glass card">
+          <h3>📰 资讯管理
+            <span class="side"><button class="btn ghost sm" onclick="loadNewsAdmin()">刷新</button></span></h3>
+          <p class="hint" style="margin:0 0 10px">发布的资讯会显示在 App 首页资讯条、樱花视听入口与资讯中心。配图填图片直链。</p>
+          <div class="row">
+            <input type="text" id="newsTitle" placeholder="资讯标题" style="flex:1;min-width:180px">
+            <input type="text" id="newsDate" placeholder="发布日期(如 2026-12-08)" style="max-width:200px">
+          </div>
+          <div class="row">
+            <input type="text" id="newsImg" placeholder="配图直链（可选，https://…）" style="flex:1">
+          </div>
+          <div class="row">
+            <textarea id="newsBody" placeholder="资讯正文" rows="4" style="flex:1"></textarea>
+          </div>
+          <div class="row">
+            <button class="btn primary" onclick="addNewsAdmin()">📤 发布资讯</button>
+            <span class="hint" id="newsStat">—</span>
+          </div>
+        </div>
+        <div id="newsList"><div class="skel big"></div></div>
       </section>
 
       <!-- ======== 设备账户 ======== -->
@@ -1118,7 +1156,7 @@ function logout(){
 }
 
 /* ================= 视图切换 ================= */
-var VIEWS = ['dash','msgs','mails','devs','vers','arts','prices','songs','announcements','playlists'];
+var VIEWS = ['dash','msgs','mails','govs','news','devs','vers','arts','prices','songs','announcements','playlists'];
 function showView(v){
   if(VIEWS.indexOf(v) < 0) v = 'dash';
   S.view = v;
@@ -1129,6 +1167,8 @@ function showView(v){
   if(v === 'dash') loadDash();
   else if(v === 'msgs') loadMsgs();
   else if(v === 'mails') loadMails();
+  else if(v === 'govs') loadGovs();
+  else if(v === 'news') loadNewsAdmin();
   else if(v === 'devs') loadDevs();
   else if(v === 'vers') loadVers();
   else if(v === 'arts') loadArts();
@@ -1223,6 +1263,70 @@ async function loadDash(){
   $('stVers').textContent = vers.ok ? vers.items.length : '–';
   var firstErr = rs.find(function(d){ return !d.ok; });
   if(firstErr) toast(firstErr.error || '部分数据加载失败', 'err');
+}
+
+/* ================= 政务处理管理 ================= */
+async function loadGovs(){
+  try{
+    var d = await api('/api/admin/govs');
+    var items = d.items || [];
+    $('govList').innerHTML = items.length ? items.map(function(g){
+      return '<div class="glass card" style="padding:12px 14px;margin-bottom:8px">'+
+        '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><b style="font-size:13px">'+esc(g.type||'未分类')+'</b>'+
+        '<span class="hint">玩家 '+esc(g.pid||'')+' · '+fmtTime(g.time)+'</span></div>'+
+        '<div class="hint" style="white-space:pre-wrap;word-break:break-word;margin:6px 0">'+esc(g.text||'')+'</div>'+
+        (g.reply?'<div style="background:#fff0f6;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#e5337c">🌸 回复：'+esc(g.reply.text)+'</div>':'')+
+        '<div class="row" style="margin-top:8px"><input type="text" placeholder="回复内容（发布到邮箱后送达）" id="greply-'+g.id+'" style="flex:1">'+
+        '<button class="btn ghost sm" onclick="replyGov(\''+g.id+'\')">回复</button>'+
+        '<button class="btn ghost sm" onclick="delGov(\''+g.id+'\')">删除</button></div></div>';
+    }).join('') : '<div class="glass card"><div class="hint">暂无政务提交</div></div>';
+  }catch(e){ $('govList').innerHTML = '<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
+}
+async function replyGov(id){
+  var v = ($('greply-'+id).value||'').trim();
+  if(!v){ toast('请填写回复内容','error'); return; }
+  try{ await api('/api/admin/gov-reply',{method:'POST',body:{id:id,text:v}}); toast('已记录回复','ok'); loadGovs(); }
+  catch(e){ toast('失败：'+(e.message||''),'error'); }
+}
+async function delGov(id){
+  var ok = await confirmBox('删除这条政务记录？','');
+  if(!ok) return;
+  try{ await api('/api/admin/gov-del',{method:'POST',body:{id:id}}); toast('已删除','ok'); loadGovs(); }
+  catch(e){ toast('失败：'+(e.message||''),'error'); }
+}
+
+/* ================= 资讯管理 ================= */
+async function loadNewsAdmin(){
+  try{
+    var d = await api('/api/admin/news');
+    var items = d.items || [];
+    $('newsStat').textContent = '共 ' + items.length + ' 条';
+    $('newsList').innerHTML = items.length ? items.map(function(n){
+      return '<div class="glass card" style="padding:12px 14px;margin-bottom:8px">'+
+        '<div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:13.5px">'+esc(n.title||'')+'</b>'+
+        '<button class="btn ghost sm" onclick="delNewsAdmin(\''+n.id+'\')">删除</button></div>'+
+        '<div class="hint">'+(n.date?esc(n.date)+' · ':'')+fmtTime(n.time)+(n.img?' · 有配图':'')+'</div>'+
+        '<div class="hint" style="white-space:pre-wrap;word-break:break-word;margin-top:5px">'+esc(n.body||'')+'</div></div>';
+    }).join('') : '<div class="glass card"><div class="hint">暂无资讯</div></div>';
+  }catch(e){ $('newsList').innerHTML = '<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
+}
+async function addNewsAdmin(){
+  var title=($('newsTitle').value||'').trim();
+  var body=($('newsBody').value||'').trim();
+  var date=($('newsDate').value||'').trim();
+  var img=($('newsImg').value||'').trim();
+  if(!title){ toast('请填写标题','error'); return; }
+  try{
+    await api('/api/admin/news-add',{method:'POST',body:{title:title,body:body,date:date,img:img}});
+    $('newsTitle').value='';$('newsBody').value='';$('newsDate').value='';$('newsImg').value='';
+    toast('资讯已发布','ok'); loadNewsAdmin();
+  }catch(e){ toast('发布失败：'+(e.message||''),'error'); }
+}
+async function delNewsAdmin(id){
+  var ok = await confirmBox('删除这条资讯？','');
+  if(!ok) return;
+  try{ await api('/api/admin/news-del',{method:'POST',body:{id:id}}); toast('已删除','ok'); loadNewsAdmin(); }
+  catch(e){ toast('失败：'+(e.message||''),'error'); }
 }
 
 /* ================= 邮箱管理 ================= */
