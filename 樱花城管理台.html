@@ -2315,12 +2315,12 @@ function sgFormHtml(s, i, isNew) {
         '🎼 仅在歌单外隐藏（不在曲库列表显示；被歌单选中时，歌单内仍显示且可播放）' +
       '</label>' +
     '</div>' +
-    '<div class="sg-full"><label>📅 发布时段（留空=立即/永久）</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <input type="datetime-local" data-fd="openFrom" value="' + openFromVal + '" style="min-width:180px">
-      <span style="color:var(--muted);font-weight:600">~</span>
-      <input type="datetime-local" data-fd="until" value="' + untilVal + '" style="min-width:180px">
-      <small style="color:var(--muted);margin-left:4px">起始留空=立即开放 · 结束留空=永久不下架</small>
-    </div></div>' +
+    '<div class="sg-full"><label>📅 发布时段（留空=立即/永久）</label><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">' +
+      '<input type="datetime-local" data-fd="openFrom" value="' + openFromVal + '" style="min-width:180px">' +
+      '<span style="color:var(--muted);font-weight:600">~</span>' +
+      '<input type="datetime-local" data-fd="until" value="' + untilVal + '" style="min-width:180px">' +
+      '<small style="color:var(--muted);margin-left:4px">起始留空=立即开放 · 结束留空=永久不下架</small>' +
+    '</div></div>' +
     '<div class="sg-btns">' +
       '<button class="btn sm" data-act="save" data-i="' + i + '">' + (isNew ? '✓ 加入曲库' : '✓ 保存修改') + '</button>' +
       '<button class="btn ghost sm" data-act="cancel">' + (isNew ? '取消新增' : '取消') + '</button>' +
