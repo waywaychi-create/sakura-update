@@ -1044,7 +1044,12 @@ async function api(path, opt){
   var headers = Object.assign({}, opt.headers || {});
   if(!opt.noAuth) headers['X-Admin-Token'] = TOKEN;
   var init = { method: opt.method || 'GET', headers: headers, cache:'no-store' };
-  if(opt.body !== undefined) init.body = opt.body;
+  if(opt.body !== undefined){
+    if(opt.body && typeof opt.body === 'object'){
+      init.body = JSON.stringify(opt.body);
+      if(!headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    } else init.body = opt.body;
+  }
   try{
     var r = await fetch(apiUrl(path), init);
     var d = null;
