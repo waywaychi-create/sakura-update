@@ -567,9 +567,10 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
           <div class="row">
             <input type="text" id="newsImg" placeholder="配图直链（可选，https://…；也可点右侧上传本地图）" style="flex:1">
             <label class="btn ghost sm" style="cursor:pointer;white-space:nowrap">📷 本地图
-              <input type="file" id="newsImgFile" accept="image/*" style="display:none" onchange="newsPickImg(this)">
+              <input type="file" id="newsImgFile" accept="image/*" multiple style="display:none" onchange="newsPickImg(this)">
             </label>
             <img id="newsImgPrev" alt="" style="display:none;max-height:40px;border-radius:8px">
+            <span id="newsImgCnt" style="font-size:12px;color:#7a5f6c;display:none"></span>
             <button class="btn ghost sm" id="newsImgClr" style="display:none" onclick="newsClearImg()">✕</button>
           </div>
           <div class="row">
@@ -1350,63 +1351,77 @@ async function loadNewsAdmin(){
       return '<div class="glass card" style="padding:12px 14px;margin-bottom:8px">'+
         '<div style="display:flex;justify-content:space-between;gap:10px"><b style="font-size:13.5px">'+esc(n.title||'')+'</b>'+
         '<button class="btn ghost sm" onclick="delNewsAdmin(\''+n.id+'\')">删除</button></div>'+
-        '<div class="hint">'+(n.date?esc(n.date)+' · ':'')+fmtTime(n.time)+(n.img?' · 有配图':'')+'</div>'+
+        '<div class="hint">№ '+(n.code||'（旧·无编码）')+' · '+(n.date?esc(n.date)+' · ':'')+fmtTime(n.time)+' · '+((n.imgs&&n.imgs.length)?(n.imgs.length+' 图'):(n.img?'1 图':'无图'))+'</div>'+
         '<div class="hint" style="white-space:pre-wrap;word-break:break-word;margin-top:5px">'+esc(n.body||'')+'</div></div>';
     }).join('') : '<div class="glass card"><div class="hint">暂无资讯</div></div>';
   }catch(e){ $('newsList').innerHTML = '<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
 }
-var newsImgData='';
+var newsImgList=[];
 function newsPickImg(inp){
-  var f=inp.files&&inp.files[0]; if(!f)return;
-  if(!/^image\//.test(f.type)){ toast('请选择图片文件','error'); return; }
-  if(f.size>18000000){ toast('图片太大（'+Math.round(f.size/1048576)+'MB），请先选小一点的图','error'); return; }
-  var url=URL.createObjectURL(f); /* Blob URL：解码兼容性远好于 dataURL */
-  var img=new Image();
-  img.onload=function(){
-    try{
-      var w=img.naturalWidth,h=img.naturalHeight,MAX=1080;
-      if(w>MAX||h>MAX){ var k=MAX/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
-      var c=document.createElement('canvas'); c.width=w; c.height=h;
-      c.getContext('2d').drawImage(img,0,0,w,h);
-      newsImgData=c.toDataURL('image/jpeg',0.82);
+  var fs=Array.prototype.slice.call(inp.files||[]);
+  if(!fs.length)return;
+  newsImgList=[];
+  $('newsImgCnt').style.display='none';
+  var done=0,okCnt=0;
+  toast('处理图片中…','info');
+  fs.forEach(function(f){
+    if(!/^image\//.test(f.type)){ done++; return; }
+    if(f.size>18000000){ done++; return; }
+    var url=URL.createObjectURL(f);
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var w=img.naturalWidth,h=img.naturalHeight,MAX=1080;
+        if(w>MAX||h>MAX){ var k=MAX/Math.max(w,h); w=Math.round(w*k); h=Math.round(h*k); }
+        var c=document.createElement('canvas'); c.width=w; c.height=h;
+        c.getContext('2d').drawImage(img,0,0,w,h);
+        var d=c.toDataURL('image/jpeg',0.82);
+        if(newsImgList.length<9)newsImgList.push(d);
+        okCnt++;
+        URL.revokeObjectURL(url);
+      }catch(e){ URL.revokeObjectURL(url); }
+      done++; newsPickDone(okCnt,fs.length);
+    };
+    img.onerror=function(){
       URL.revokeObjectURL(url);
-      $('newsImg').value='';
-      $('newsImg').placeholder='已选择本地图（'+w+'x'+h+'，发布时自动上传）';
-      var pv=$('newsImgPrev'); pv.src=newsImgData; pv.style.display='inline-block';
-      $('newsImgClr').style.display='';
-      toast('图片已就绪（'+Math.round(newsImgData.length/1365)+'KB），点发布上传','ok');
-    }catch(e){
-      URL.revokeObjectURL(url);
-      newsClearImg();
-      toast('图片处理失败：'+(e.message||'未知错误')+'，请换一张试试','error');
-    }
-  };
-  img.onerror=function(){
-    URL.revokeObjectURL(url);
-    var isH=/(heic|heif)/i.test(f.type||'')||/\.heic$/i.test(f.name||'');
-    toast(isH?'此图是 HEIC/HEIF 格式（iPhone/部分安卓相册默认），请截图或转成 JPG 后再选':'图片解码失败：请换一张 JPG/PNG 图片（或截图后再选）','error');
-    newsClearImg();
-  };
-  img.src=url;
+      var isH=/(heic|heif)/i.test(f.type||'')||/\.heic$/i.test(f.name||'');
+      toast((f.name||'图片')+(isH?'：HEIC 格式不支持，请截图或转 JPG':'：解码失败，已跳过'),'error');
+      done++; newsPickDone(okCnt,fs.length);
+    };
+    img.src=url;
+  });
+}
+function newsPickDone(ok,total){
+  if(done<total)return;
+  if(!newsImgList.length){ newsClearImg(); return; }
+  $('newsImg').value='';
+  $('newsImg').placeholder='已选择本地图片 '+newsImgList.length+' 张（发布时按 -1/-2… 编号上传）';
+  var pv=$('newsImgPrev'); pv.src=newsImgList[0]; pv.style.display='inline-block';
+  var ct=$('newsImgCnt'); ct.textContent='共 '+newsImgList.length+' 张'; ct.style.display='';
+  $('newsImgClr').style.display='';
+  toast('已就绪 '+newsImgList.length+'/'+total+' 张，点发布上传','ok');
 }
 function newsClearImg(){
-  newsImgData=''; $('newsImgFile').value='';
+  newsImgList=[]; $('newsImgFile').value='';
   $('newsImg').placeholder='配图直链（可选，https://…；也可点右侧上传本地图）';
   $('newsImgPrev').style.display='none'; $('newsImgClr').style.display='none';
+  $('newsImgCnt').style.display='none';
 }
 async function addNewsAdmin(){
   var title=($('newsTitle').value||'').trim();
   var body=($('newsBody').value||'').trim();
   var date=($('newsDate').value||'').trim();
-  var img=newsImgData||($('newsImg').value||'').trim();
+  var link=($('newsImg').value||'').trim();
+  var imgs=newsImgList.slice();
+  if(link&&!newsImgList.length)imgs.push(link);
   if(!title){ toast('请填写标题','error'); return; }
-  if(newsImgData) toast('图片上传中…','info');
+  if(newsImgList.length) toast('图片上传中…','info');
   try{
-    await api('/api/admin/news-add',{method:'POST',body:{title:title,body:body,date:date,img:img}});
-    newsImgData='';
+    await api('/api/admin/news-add',{method:'POST',body:{title:title,body:body,date:date,imgs:imgs}});
+    newsImgList=[];
     $('newsTitle').value='';$('newsBody').value='';$('newsDate').value='';
     newsClearImg();
-    toast('资讯已发布','ok'); loadNewsAdmin();
+    toast('资讯已发布（编码见列表）','ok'); loadNewsAdmin();
   }catch(e){ toast('发布失败：'+(e.message||''),'error'); }
 }
 async function delNewsAdmin(id){
