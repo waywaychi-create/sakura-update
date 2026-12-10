@@ -797,6 +797,28 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
         </div>
 
         <div class="glass card">
+          <h3>📥 上传草稿箱
+            <span class="side" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+              <span class="pr-badge">待发布 <b id="pdCount">—</b> 首</span>
+              <button class="btn ghost sm" id="pdReload">刷新</button>
+            </span></h3>
+          <p class="hint" style="margin:0 0 10px">音频直接传到 GitHub Release（支持大文件），先存这里<b>不会发布到应用端</b>；确认无误后点「发布到曲库」，才会出现在用户曲库里。
+            首次使用需在下方填入 GitHub 令牌（有仓库写权限的 PAT），仅保存在本机浏览器。</p>
+          <div class="sg-grid" style="margin-bottom:10px">
+            <div class="sg-full">
+              <label>🔑 GitHub 令牌（只存本机浏览器，不入云函数）</label>
+              <input type="password" id="ghPat" placeholder="ghp_… 需 repo 写权限" autocomplete="off">
+              <small class="hint" id="ghPatState" style="display:block;margin-top:4px"></small>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:10px;gap:10px;flex-wrap:wrap">
+            <input type="file" id="pdAudioFile" accept="audio/*,.mp3,.m4a,.mp4,.wav,.flac,.ogg" style="flex:1;min-width:180px">
+            <button class="btn sm" id="pdUpload">⬆ 上传到草稿箱</button>
+          </div>
+          <div id="pdList"><div class="empty">草稿箱为空。选择音频文件点「上传到草稿箱」。</div></div>
+        </div>
+
+        <div class="glass card">
           <h3>📣 上新弹窗 <span class="side" id="sgNewsBadge"></span></h3>
           <div class="sg-news">
             <div class="n-state" id="sgNewsState">检测中…</div>
@@ -1201,7 +1223,7 @@ function showView(v){
   else if(v === 'vers') loadVers();
   else if(v === 'arts') loadArts();
   else if(v === 'prices') loadPrices();
-  else if(v === 'songs') loadSongs();
+  else if(v === 'songs') { loadSongs(); pdInitPat(); if(!pdState.loaded) loadPending(); }
   else if(v === 'announcements') loadAnns();
   else if(v === 'playlists') loadPls();
 }
@@ -2474,6 +2496,187 @@ function sgRenderNews() {
   });
   $('sgNewsPick').innerHTML = html || '<span class="hint">曲库为空</span>';
 }
+
+/* ================= 上传草稿箱：音频直传 Release → pending.json 暂存 → 手动发布 ================= */
+var GH_PAT_KEY = 'sk_gh_pat';
+var GH_REPO = 'waywaychi-create/sakura-update';
+var GH_RELEASE_ID = '461891519';
+var pdState = { cat: null, sha: '', loaded: false, busy: false };
+
+function pdPat() { try { return (localStorage.getItem(GH_PAT_KEY) || '').trim(); } catch (e) { return ''; } }
+function pdSavePat(v) { try { v ? localStorage.setItem(GH_PAT_KEY, v) : localStorage.removeItem(GH_PAT_KEY); } catch (e) {} }
+function pdInitPat() {
+  var inp = $('ghPat'); if (!inp) return;
+  inp.value = pdPat();
+  pdPatState();
+}
+function pdPatState() {
+  var el = $('ghPatState'); if (!el) return;
+  el.textContent = pdPat() ? '🔑 已保存令牌（本机浏览器）' : '⚠ 未填令牌，上传不可用';
+}
+
+async function loadPending(force) {
+  if (!pdState.loaded || force) $('pdList').innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  var d = await api('/api/admin/song-pending');
+  if (!d.ok) { toast(d.error || '草稿箱读取失败', 'err'); if (!pdState.loaded) $('pdList').innerHTML = '<div class="empty">草稿箱读取失败：' + sgEsc(d.error || '') + '</div>'; return; }
+  try { pdState.cat = JSON.parse(d.data); } catch (e) { toast('草稿清单解析失败', 'err'); return; }
+  if (!pdState.cat || !Array.isArray(pdState.cat.items)) pdState.cat = { ok: true, ver: 0, items: [] };
+  pdState.sha = d.sha || '';
+  pdState.loaded = true;
+  pdRender();
+}
+
+function pdRender() {
+  var cat = pdState.cat; if (!cat) return;
+  $('pdCount').textContent = cat.items.length;
+  if (!cat.items.length) { $('pdList').innerHTML = '<div class="empty">草稿箱为空。选择音频文件点「上传到草稿箱」。</div>'; return; }
+  var html = '';
+  cat.items.forEach(function (it, i) {
+    html += '<div class="sg-row" data-i="' + i + '">' +
+      '<span class="sg-no">' + (i + 1) + '</span>' +
+      '<span class="sg-info">' + sgEsc(it.t || '（未命名）') + '<small>' + sgEsc(it.a || '未知歌手') + ' · ' + sgEsc(it.fileName || '') + ' · ' + fmtSize(it.size) + '</small></span>' +
+      '<span class="sg-acts">' +
+        '<button data-act="edit" data-i="' + i + '">✎ 编辑</button>' +
+        '<button data-act="pub" data-i="' + i + '">🚀 发布到曲库</button>' +
+        '<button class="danger" data-act="del" data-i="' + i + '">删除</button>' +
+      '</span>' +
+      (pdState.edit === i ? pdFormHtml(it, i) : '') +
+      '</div>';
+  });
+  $('pdList').innerHTML = html;
+}
+
+function pdFormHtml(it, i) {
+  var flds = [
+    { k: 't', label: '歌名 *' }, { k: 'a', label: '歌手 *' }, { k: 'al', label: '专辑' },
+    { k: 'lyric', label: '作词' }, { k: 'comp', label: '作曲' }, { k: 'date', label: '发行日期' }
+  ];
+  var f = '';
+  flds.forEach(function (fd) {
+    f += '<div><label>' + fd.label + '</label><input type="text" data-fd="' + fd.k + '" value="' + sgEsc(it[fd.k] || '') + '" autocomplete="off"></div>';
+  });
+  f += '<div class="sg-full"><label>LRC 歌词（可留空）</label><textarea class="sg-lrc" data-fd="lrc" placeholder="[00:00.00]歌词…">' + sgEsc(it.lrc || '') + '</textarea></div>';
+  f += '<div class="sg-full" style="display:flex;gap:9px;flex-wrap:wrap">' +
+    '<button class="btn sm" data-act="save" data-i="' + i + '">✓ 保存草稿</button>' +
+    '<button class="btn ghost sm" data-act="cancel">取消</button></div>';
+  return '<div class="sg-form"><div class="sg-grid">' + f + '</div></div>';
+}
+
+async function pdSaveCat(msg) {
+  if (pdState.busy) return false;
+  pdState.busy = true;
+  try {
+    pdState.cat.ok = true;
+    var d = await api('/api/admin/song-pending', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ b64: sgB64(JSON.stringify(pdState.cat)) })
+    });
+    if (!d.ok) { toast(d.error || '草稿保存失败', 'err'); return false; }
+    if (msg) toast(msg);
+    return true;
+  } catch (e) { toast('草稿保存失败：网络异常', 'err'); return false; }
+  finally { pdState.busy = false; }
+}
+
+/* 浏览器直传 GitHub Release asset
+   注意：uploads.github.com 不返回 CORS 头 → 用 no-cors 发出请求（文件仍会上传成功，但读不到响应）。
+   src 用可预测的固定 URL 拼出，再由云函数 release-check 轮询确认文件确实到位。 */
+function pdMakeName(file) {
+  var ext = (file.name || '').toLowerCase().match(/\.(mp3|m4a|mp4|wav|flac|ogg|aac)$/);
+  var safe = Date.now() + '-' + String(file.name || 'song').replace(/[^\w.\-]/g, '_').slice(0, 60);
+  return 'song_' + safe + (ext ? '' : '.mp4');
+}
+async function pdUploadToRelease(file, pat) {
+  var name = pdMakeName(file);
+  var url = 'https://uploads.github.com/repos/' + GH_REPO + '/releases/' + GH_RELEASE_ID + '/assets?name=' + encodeURIComponent(name);
+  /* no-cors：请求会真正发出并上传，但 JS 无法读取响应（opaque） */
+  await fetch(url, {
+    method: 'POST', mode: 'no-cors',
+    headers: {
+      'Authorization': 'token ' + pat,
+      'Content-Type': 'application/octet-stream'
+    },
+    body: file
+  });
+  /* 轮询云函数确认资产到位（最多 ~60 秒） */
+  var src = 'https://gh-proxy.com/https://github.com/' + GH_REPO + '/releases/download/music/' + name;
+  var okUrl = '';
+  for (var i = 0; i < 20; i++) {
+    await new Promise(function (r) { setTimeout(r, 3000); });
+    var d;
+    try { d = await api('/api/admin/release-check?name=' + encodeURIComponent(name)); } catch (e) { continue; }
+    if (d && d.ok && d.exists) { okUrl = 'https://gh-proxy.com/' + d.url; break; }
+  }
+  if (!okUrl) throw new Error('上传已发出，但 60 秒内未能在 Release 中确认文件。请检查令牌权限（需 repo 写）与网络。');
+  return { src: okUrl, name: name, size: file.size };
+}
+
+$('ghPat').addEventListener('input', function () { pdSavePat(this.value.trim()); pdPatState(); });
+$('pdReload').addEventListener('click', function () { pdState.edit = -1; loadPending(true); });
+$('pdUpload').addEventListener('click', async function () {
+  var pat = pdPat();
+  if (!pat) { toast('请先填入 GitHub 令牌（需 repo 写权限）', 'err'); return; }
+  var fi = $('pdAudioFile');
+  var file = fi && fi.files && fi.files[0];
+  if (!file) { toast('请先选择音频文件', 'err'); return; }
+  if (pdState.busy) return;
+  pdState.busy = true;
+  toast('音频上传中（大文件可能需要 1-2 分钟，请勿关闭页面）…', 'info');
+  try {
+    var up = await pdUploadToRelease(file, pat);
+    var base = String(file.name || '').replace(/\.[^.]+$/, '');
+    pdState.cat.items.unshift({
+      id: String(Date.now()), t: base, a: '', al: '', lyric: '', comp: '', date: '', lrc: '',
+      src: up.src, cover: '', fileName: up.name, size: up.size, addedAt: Date.now()
+    });
+    pdState.busy = false;
+    if (await pdSaveCat('已上传到草稿箱（未发布）。请点「编辑」补全歌名歌手，再点「发布到曲库」。')) pdRender();
+    else loadPending();
+  } catch (e) {
+    pdState.busy = false;
+    toast(e.message || '上传失败', 'err');
+  }
+  if (fi) fi.value = '';
+});
+$('pdList').addEventListener('click', async function (e) {
+  var t = e.target.closest('[data-act]'); if (!t) return;
+  var act = t.dataset.act, i = Number(t.dataset.i);
+  var form = t.closest('.sg-form');
+  if (act === 'edit') { pdState.edit = (pdState.edit === i ? -1 : i); pdRender(); return; }
+  if (act === 'cancel') { pdState.edit = -1; pdRender(); return; }
+  if (act === 'save') {
+    var it = pdState.cat.items[i];
+    Array.prototype.forEach.call(form.querySelectorAll('[data-fd]'), function (el) { it[el.dataset.fd] = el.value.trim(); });
+    pdState.edit = -1;
+    if (await pdSaveCat('草稿已保存')) pdRender(); else loadPending();
+    return;
+  }
+  if (act === 'del') {
+    var d0 = pdState.cat.items[i];
+    if (!(await confirmBox('删除草稿？', '仅从草稿箱移除：<b>' + sgEsc(d0.t || '') + '</b>。已上传的 Release 音频文件不会删除。', '删除'))) return;
+    pdState.cat.items.splice(i, 1); pdState.edit = -1;
+    if (await pdSaveCat('草稿已删除')) pdRender(); else loadPending();
+    return;
+  }
+  if (act === 'pub') {
+    var it2 = pdState.cat.items[i];
+    if (!it2.t || !it2.a) { toast('请先点「编辑」补全歌名和歌手再发布', 'err'); return; }
+    if (!(await confirmBox('发布到曲库？', '将 <b>' + sgEsc(it2.t) + ' - ' + sgEsc(it2.a) + '</b> 正式加入用户曲库，应用端约 60 秒后显示。', '发布'))) return;
+    if (pdState.busy) return;
+    pdState.busy = true;
+    try {
+      var d = await api('/api/admin/song-publish', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: it2.id })
+      });
+      if (!d.ok) { toast(d.error || '发布失败', 'err'); pdState.busy = false; return; }
+      toast(d.published ? ('已发布《' + (d.title || '') + '》到曲库 🎉 应用端约 60 秒后显示') : '曲库中已存在同名歌曲，已从草稿箱移除', 'info');
+      pdState.busy = false;
+      await loadPending(true);
+      await loadSongs();
+    } catch (e) { pdState.busy = false; toast('发布失败：网络异常', 'err'); }
+  }
+});
 
 /* 事件（委托） */
 $('sgSearch').addEventListener('input', sgRender);
