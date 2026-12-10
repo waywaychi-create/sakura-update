@@ -1316,17 +1316,42 @@ async function loadDash(){
 }
 
 /* ================= 滚播管理 ================= */
+var slEditId = '';
 async function loadSlidesAdmin(){
   try{
     var d = await api('/api/admin/slides');
     var items = d.items || [];
     $('slideList').innerHTML = items.length ? items.map(function(x){
-      return '<div class="glass card" style="padding:11px 14px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:10px">'+
-        '<div style="min-width:0"><b style="font-size:13px">'+esc(x.title||'(无标题)')+'</b>'+
-        '<div class="hint">'+(x.kind==='风景图'?'🖼 风景图':'📰 资讯')+' · '+esc(x.id)+'</div></div>'+
-        '<button class="btn '+(x.on?'primary':'ghost')+' sm" onclick="toggleSlide(\''+x.id+'\','+(x.on?'false':'true')+')">'+(x.on?'已上架':'已下架')+'</button></div>';
+      var editForm = '';
+      if (slEditId === x.id) {
+        editForm = '<div style="margin-top:9px;padding-top:9px;border-top:1px dashed #ffd3e2">'+
+          '<label style="display:block;font-size:11px;font-weight:800;color:var(--pink-d);margin-bottom:3px">主标题（留空 = 恢复默认「'+esc(x.defT||'')+'」）</label>'+
+          '<input id="slT" type="text" maxlength="60" value="'+esc(x.title||'')+'" style="width:100%;border:1px solid #ffd3e2;border-radius:9px;padding:7px 10px;font-size:13px;margin-bottom:7px">'+
+          '<label style="display:block;font-size:11px;font-weight:800;color:var(--pink-d);margin-bottom:3px">副标题（留空 = 恢复默认「'+esc(x.defW||'')+'」）</label>'+
+          '<input id="slW" type="text" maxlength="80" value="'+esc(x.w||'')+'" style="width:100%;border:1px solid #ffd3e2;border-radius:9px;padding:7px 10px;font-size:13px;margin-bottom:8px">'+
+          '<div style="display:flex;gap:8px"><button class="btn sm" onclick="slSave(\''+x.id+'\',false)">保存文案</button>'+
+          '<button class="btn ghost sm" onclick="slSave(\''+x.id+'\',true)">还原默认</button>'+
+          '<button class="btn ghost sm" onclick="slEdit(\'\')">取消</button></div></div>';
+      }
+      return '<div class="glass card" style="padding:11px 14px;margin-bottom:8px">'+
+        '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px">'+
+        '<div style="min-width:0"><b style="font-size:13px">'+esc(x.title||'(无标题)')+'</b>'+(x.custom?' <span style="font-size:10px;color:#7040c0;background:#efe7ff;border-radius:99px;padding:1px 7px">已自定义</span>':'')+
+        '<div class="hint">'+(x.kind==='风景图'?'🖼 风景图':'📰 资讯')+' · '+esc(x.id)+' · 副标题：'+esc(x.w||'（无）')+'</div></div>'+
+        '<span style="display:flex;gap:7px;flex:none">'+
+        '<button class="btn ghost sm" onclick="slEdit(\''+(slEditId===x.id?'':x.id)+'\')">'+(slEditId===x.id?'收起':'✎ 文案')+'</button>'+
+        '<button class="btn '+(x.on?'primary':'ghost')+' sm" onclick="toggleSlide(\''+x.id+'\','+(x.on?'false':'true')+')">'+(x.on?'已上架':'已下架')+'</button></span></div>'+editForm+'</div>';
     }).join('') : '<div class="glass card"><div class="hint">暂无可上架内容（资讯需带配图）</div></div>';
   }catch(e){ $('slideList').innerHTML='<div class="glass card"><div class="hint">加载失败：'+(e.message||'')+'</div></div>'; }
+}
+function slEdit(id){ slEditId = id; loadSlidesAdmin(); }
+async function slSave(id, reset){
+  try{
+    var t = reset ? '' : (($('slT')||{}).value || '');
+    var w = reset ? '' : (($('slW')||{}).value || '');
+    await api('/api/admin/slide-set',{method:'POST',body:{id:id,t:t,w:w}});
+    toast(reset ? '已还原默认文案' : '文案已更新，应用端约 60 秒内生效','ok');
+    slEditId = ''; loadSlidesAdmin();
+  }catch(e){ toast('失败：'+(e.message||''),'error'); }
 }
 async function toggleSlide(id,on){
   try{ await api('/api/admin/slide-set',{method:'POST',body:{id:id,on:on==='true'||on===true}}); toast(on?'已上架':'已下架','ok'); loadSlidesAdmin(); }
