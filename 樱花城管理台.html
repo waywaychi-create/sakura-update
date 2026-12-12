@@ -802,20 +802,18 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
               <span class="pr-badge">待发布 <b id="pdCount">—</b> 首</span>
               <button class="btn ghost sm" id="pdReload">刷新</button>
             </span></h3>
-          <p class="hint" style="margin:0 0 10px">音频直接传到 GitHub Release（支持大文件），先存这里<b>不会发布到应用端</b>；确认无误后点「发布到曲库」，才会出现在用户曲库里。
-            首次使用需在下方填入 GitHub 令牌（有仓库写权限的 PAT），仅保存在本机浏览器。</p>
+          <p class="hint" style="margin:0 0 10px">流程：电脑上用 <code>tools\add_song.ps1</code> 把音频传到 GitHub Release 拿到<b>直链</b>（大文件比手机浏览器可靠得多）→ 在这里粘贴登记。草稿只存在后台清单，<b>不会发布到应用端</b>；核对无误后点「🚀 发布到曲库」才会上架。</p>
           <div class="sg-grid" style="margin-bottom:10px">
-            <div class="sg-full">
-              <label>🔑 GitHub 令牌（只存本机浏览器，不入云函数）</label>
-              <input type="password" id="ghPat" placeholder="ghp_… 需 repo 写权限" autocomplete="off">
-              <small class="hint" id="ghPatState" style="display:block;margin-top:4px"></small>
-            </div>
+            <div class="sg-full"><label>🎵 音频直链 *（releases/download 或任意直链）</label>
+              <input type="text" id="pdMSrc" placeholder="https://github.com/waywaychi-create/sakura-update/releases/download/music/xxx.mp4" autocomplete="off"></div>
+            <div><label>歌名 *</label><input type="text" id="pdMT" placeholder="歌名" autocomplete="off"></div>
+            <div><label>歌手</label><input type="text" id="pdMA" placeholder="歌手" autocomplete="off"></div>
+            <div><label>备注（原文件名等，可留空）</label><input type="text" id="pdMNote" placeholder="例：白色风成 02.flac" autocomplete="off"></div>
           </div>
-          <div class="row" style="margin-bottom:10px;gap:10px;flex-wrap:wrap">
-            <input type="file" id="pdAudioFile" accept="audio/*,.mp3,.m4a,.mp4,.wav,.flac,.ogg" style="flex:1;min-width:180px">
-            <button class="btn sm" id="pdUpload">⬆ 上传到草稿箱</button>
+          <div class="row" style="margin-bottom:10px;gap:10px">
+            <button class="btn sm" id="pdManualAdd">📥 登记到草稿箱</button>
           </div>
-          <div id="pdList"><div class="empty">草稿箱为空。选择音频文件点「上传到草稿箱」。</div></div>
+          <div id="pdList"><div class="empty">草稿箱为空。粘贴音频直链点「登记到草稿箱」。</div></div>
         </div>
 
         <div class="glass card">
@@ -2615,65 +2613,30 @@ async function pdSaveCat(msg) {
   finally { pdState.busy = false; }
 }
 
-/* 浏览器直传 GitHub Release asset
-   注意：uploads.github.com 不返回 CORS 头 → 用 no-cors 发出请求（文件仍会上传成功，但读不到响应）。
-   src 用可预测的固定 URL 拼出，再由云函数 release-check 轮询确认文件确实到位。 */
-function pdMakeName(file) {
-  var ext = (file.name || '').toLowerCase().match(/\.(mp3|m4a|mp4|wav|flac|ogg|aac)$/);
-  var safe = Date.now() + '-' + String(file.name || 'song').replace(/[^\w.\-]/g, '_').slice(0, 60);
-  return 'song_' + safe + (ext ? '' : '.mp4');
-}
-async function pdUploadToRelease(file, pat) {
-  var name = pdMakeName(file);
-  var url = 'https://uploads.github.com/repos/' + GH_REPO + '/releases/' + GH_RELEASE_ID + '/assets?name=' + encodeURIComponent(name);
-  /* no-cors：请求会真正发出并上传，但 JS 无法读取响应（opaque） */
-  await fetch(url, {
-    method: 'POST', mode: 'no-cors',
-    headers: {
-      'Authorization': 'token ' + pat,
-      'Content-Type': 'application/octet-stream'
-    },
-    body: file
-  });
-  /* 轮询云函数确认资产到位（最多 ~60 秒） */
-  var src = 'https://gh-proxy.com/https://github.com/' + GH_REPO + '/releases/download/music/' + name;
-  var okUrl = '';
-  for (var i = 0; i < 20; i++) {
-    await new Promise(function (r) { setTimeout(r, 3000); });
-    var d;
-    try { d = await api('/api/admin/release-check?name=' + encodeURIComponent(name)); } catch (e) { continue; }
-    if (d && d.ok && d.exists) { okUrl = 'https://gh-proxy.com/' + d.url; break; }
-  }
-  if (!okUrl) throw new Error('上传已发出，但 60 秒内未能在 Release 中确认文件。请检查令牌权限（需 repo 写）与网络。');
-  return { src: okUrl, name: name, size: file.size };
-}
+/* 音频登记说明：
+   浏览器 no-cors 直传 uploads.github.com 不可行（Fetch 规范会剥离 Authorization 头，GitHub 收到无鉴权请求直接拒绝）。
+   音频统一走：电脑 tools\add_song.ps1 上传 → 管理台粘贴直链登记 → 草稿箱 → 发布。 */
 
-$('ghPat').addEventListener('input', function () { pdSavePat(this.value.trim()); pdPatState(); });
 $('pdReload').addEventListener('click', function () { pdState.edit = -1; loadPending(true); });
-$('pdUpload').addEventListener('click', async function () {
-  var pat = pdPat();
-  if (!pat) { toast('请先填入 GitHub 令牌（需 repo 写权限）', 'err'); return; }
-  var fi = $('pdAudioFile');
-  var file = fi && fi.files && fi.files[0];
-  if (!file) { toast('请先选择音频文件', 'err'); return; }
+$('pdManualAdd').addEventListener('click', async function () {
   if (pdState.busy) return;
+  var src = ($('pdMSrc').value || '').trim();
+  var t = ($('pdMT').value || '').trim();
+  var a = ($('pdMA').value || '').trim();
+  var note = ($('pdMNote').value || '').trim();
+  if (!/^https?:\/\//i.test(src)) { toast('请填写 http(s):// 开头的音频直链', 'err'); return; }
+  if (!t) { toast('请填写歌名', 'err'); return; }
+  if (!pdState.cat) { toast('草稿箱尚未读取，点「刷新」后再试', 'err'); return; }
   pdState.busy = true;
-  toast('音频上传中（大文件可能需要 1-2 分钟，请勿关闭页面）…', 'info');
-  try {
-    var up = await pdUploadToRelease(file, pat);
-    var base = String(file.name || '').replace(/\.[^.]+$/, '');
-    pdState.cat.items.unshift({
-      id: String(Date.now()), t: base, a: '', al: '', lyric: '', comp: '', date: '', lrc: '',
-      src: up.src, cover: '', fileName: up.name, size: up.size, addedAt: Date.now()
-    });
-    pdState.busy = false;
-    if (await pdSaveCat('已上传到草稿箱（未发布）。请点「编辑」补全歌名歌手，再点「发布到曲库」。')) pdRender();
-    else loadPending();
-  } catch (e) {
-    pdState.busy = false;
-    toast(e.message || '上传失败', 'err');
+  pdState.cat.items.unshift({
+    id: String(Date.now()), t: t, a: a, al: '', lyric: '', comp: '', date: '', lrc: '',
+    src: src, cover: '', fileName: note || '手动登记', size: 0, addedAt: Date.now()
+  });
+  if (await pdSaveCat('已登记到草稿箱（未发布）。核对无误后点「🚀 发布到曲库」。')) {
+    $('pdMSrc').value = ''; $('pdMT').value = ''; $('pdMA').value = ''; $('pdMNote').value = '';
+    pdRender();
   }
-  if (fi) fi.value = '';
+  pdState.busy = false;
 });
 $('pdList').addEventListener('click', async function (e) {
   var t = e.target.closest('[data-act]'); if (!t) return;
