@@ -2415,7 +2415,6 @@ function sgFormHtml(s, i, isNew) {
     f += '<div><label>' + fd.label + (fd.req ? ' *' : '') + '</label>' +
       '<input type="text" data-fd="' + fd.k + '" value="' + sgEsc(s[fd.k] || '') + '" placeholder="' + fd.label + '" autocomplete="off"></div>';
   });
-  var nowMS = Date.now();
   var openFromVal = s.openFrom ? new Date(Number(s.openFrom)).toISOString().slice(0,16) : '';
   var untilVal = s.until ? new Date(Number(s.until)).toISOString().slice(0,16) : '';
   var stateHtml =
@@ -2438,7 +2437,20 @@ function sgFormHtml(s, i, isNew) {
     '<div class="sg-btns">' +
       '<button class="btn sm" data-act="save" data-i="' + i + '">' + (isNew ? '✓ 加入曲库' : '✓ 保存修改') + '</button>' +
       '<button class="btn ghost sm" data-act="cancel">' + (isNew ? '取消新增' : '取消') + '</button>' +
-    '</div></div>';
+    '</div>';
+  return '<div class="sg-form"><div class="sg-grid">' + f +
+    '<div class="sg-full"><label>🎵 音频链接' + (isNew ? ' *' : '（编辑时不可更换）') + '</label>' +
+      '<input type="text" data-fd="src" value="' + sgEsc(s.src || '') + '" placeholder="https://…/song.mp4（先用 tools\\add_song.ps1 传音频拿直链）" autocomplete="off"' + (isNew ? '' : ' readonly style="opacity:.6"') + '></div>' +
+    '<div class="sg-full"><label>🖼 封面</label><div class="sg-cover-row" style="display:flex;align-items:center;gap:10px">' +
+      (s.cover ? '<img src="' + sgEsc(s.cover) + '" alt="封面" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none">' : '<span class="none hint" style="flex:none">未设置</span>') +
+      '<input type="text" data-fd="cover" value="' + sgEsc(s.cover || '') + '" placeholder="封面图直链（可留空）" autocomplete="off" style="flex:1;min-width:0">' +
+      '<button class="btn ghost sm" data-act="upcover" style="flex:none">上传封面</button>' +
+      '<input type="file" data-fd="coverfile" accept="image/*" style="display:none">' +
+    '</div></div>' +
+    '<div class="sg-full"><label>📝 歌词 LRC（可留空）</label>' +
+      '<textarea data-fd="lrc" rows="4" placeholder="[00:00.00] 歌词…" style="width:100%;border:1px solid #ffd3e2;background:#fff;border-radius:10px;padding:8px 11px;font-size:13px;font-family:inherit">' + sgEsc(s.lrc || '') + '</textarea></div>' +
+    stateHtml +
+  '</div></div>';
 }
 
 function sgFormVal(form) {
