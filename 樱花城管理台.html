@@ -1052,11 +1052,12 @@ td.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
 /* ================= 基础 ================= */
 var TOKEN_KEY = 'sk_admin_token';
 var API_KEY = 'sk_api_base';
-var API_BASE = (localStorage.getItem(API_KEY) || '').replace(/\/+$/, '');
+var API_DFT = 'https://sakura-api.waywaychi.workers.dev'; /* Cloudflare Worker：热铁盒停服后的新后端 */
+var API_BASE = (localStorage.getItem(API_KEY) || API_DFT).replace(/\/+$/, '');
 if(API_BASE){ try{ API_BASE = new URL(API_BASE).origin; }catch(e){} } /* 存量坏值（带路径）载入即取根地址 */
-/* https 页面残留的 http 后端地址会被浏览器混合内容拦截 → 载入即清空，回退同源（云端） */
+/* https 页面残留的 http 后端地址会被浏览器混合内容拦截 → 载入即清空，回退 Worker */
 if(location.protocol === 'https:' && /^http:\/\//i.test(API_BASE)){
-  API_BASE = ''; try{ localStorage.removeItem(API_KEY); }catch(e){}
+  API_BASE = API_DFT; try{ localStorage.removeItem(API_KEY); }catch(e){}
 }
 var TOKEN = localStorage.getItem(TOKEN_KEY) || '';
 var S = { view:'dash', maint:{on:false,since:0,note:''}, msgs:[], devs:[], vers:[], pwVisible:false };
@@ -1085,17 +1086,20 @@ function latestOf(arr){
 }
 
 /* ================= 统一 fetch 封装 ================= */
-/* 云端（热铁盒 scap.rth1.xyz）没有 /api/* 直达路由 → 全部改走云函数 ?p= 归一化；
+/* 云端没有 /api/* 直达路由 → 全部改走 ?p= 归一化：
+   - Cloudflare Worker：/?p=xxx（根路径）
+   - 旧热铁盒 scap.rth1.xyz：/api.node.js?p=xxx
    本地 server.js 保持 /api/* 直连不变 */
 function isCloudTarget(){
   var host = '';
   try{ host = API_BASE ? new URL(API_BASE).host : location.host; }catch(e){ host = location.host; }
-  return host === 'scap.rth1.xyz';
+  return host === 'scap.rth1.xyz' || /workers\.dev$/i.test(host) || /\.workers\.dev$/i.test(host);
 }
 function apiUrl(path){
   if(!isCloudTarget()) return API_BASE + path;
   var origin = API_BASE || location.origin;
   var p = String(path).replace(/^\/api\/?/, '').replace(/^\//, '');
+  if(/workers\.dev$/i.test(origin)) return origin + '/?p=' + encodeURIComponent(p);
   return origin + '/api.node.js?p=' + encodeURIComponent(p);
 }
 async function api(path, opt){
@@ -1205,7 +1209,7 @@ async function doLogin(){
   var srv = ($('srv').value || '').trim().replace(/\/+$/, '');
   if(srv && !/^https?:\/\//i.test(srv)){ loginErr('⚠ 服务地址需以 http:// 或 https:// 开头'); return; }
   if(srv){ try{ srv = new URL(srv).origin; }catch(e){} } /* 粘整页地址也自动取根地址，避免 /panel 拼进接口 404 */
-  API_BASE = srv;
+  API_BASE = srv || API_DFT; /* 留空则回退 Worker，避免打到静态站 405 */
   if(srv) localStorage.setItem(API_KEY, srv); else localStorage.removeItem(API_KEY);
   var btn = $('loginBtn');
   btn.disabled = true; btn.textContent = '登录中…'; loginErr('');
